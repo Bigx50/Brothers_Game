@@ -1,0 +1,358 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/stage_hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="panel_dark"]
+bg_color = Color(0.08, 0.1, 0.14, 0.88)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.78, 0.22, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="hp_fill"]
+bg_color = Color(0.22, 0.78, 0.34, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="sp_fill"]
+bg_color = Color(0.2, 0.62, 0.96, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="boss_fill"]
+bg_color = Color(0.84, 0.18, 0.16, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="bar_bg"]
+bg_color = Color(0.16, 0.17, 0.2, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="StageHUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PlayerPanel" type="PanelContainer" parent="Root"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 520.0
+offset_bottom = 166.0
+theme_override_styles/panel = SubResource("panel_dark")
+
+[node name="HBox" type="HBoxContainer" parent="Root/PlayerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Portrait" type="TextureRect" parent="Root/PlayerPanel/HBox"]
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bars" type="VBoxContainer" parent="Root/PlayerPanel/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TopRow" type="HBoxContainer" parent="Root/PlayerPanel/HBox/Bars"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Root/PlayerPanel/HBox/Bars/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+
+[node name="LevelLabel" type="Label" parent="Root/PlayerPanel/HBox/Bars/TopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.26, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="HpBar" type="ProgressBar" parent="Root/PlayerPanel/HBox/Bars"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("hp_fill")
+show_percentage = false
+
+[node name="HpText" type="Label" parent="Root/PlayerPanel/HBox/Bars/HpBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpBar" type="ProgressBar" parent="Root/PlayerPanel/HBox/Bars"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("sp_fill")
+show_percentage = false
+
+[node name="SpText" type="Label" parent="Root/PlayerPanel/HBox/Bars/SpBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PipeLabel" type="Label" parent="Root/PlayerPanel/HBox/Bars"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="BossPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -330.0
+offset_top = 26.0
+offset_right = 330.0
+offset_bottom = 114.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("panel_dark")
+
+[node name="VBox" type="VBoxContainer" parent="Root/BossPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BossName" type="Label" parent="Root/BossPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.36, 1)
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="Root/BossPanel/VBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("boss_fill")
+show_percentage = false
+
+[node name="ComboLabel" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 34.0
+offset_right = -36.0
+offset_bottom = 96.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(1, 0.88, 0.22, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.06, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 2
+
+[node name="GoLabel" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
+offset_top = 128.0
+offset_right = -36.0
+offset_bottom = 200.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.98, 0.92, 0.2, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 54
+horizontal_alignment = 2
+
+[node name="BannerLabel" type="Label" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -180.0
+offset_right = 520.0
+offset_bottom = -84.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.06, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 66
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CutinPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -70.0
+offset_right = 460.0
+offset_bottom = 70.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("panel_dark")
+
+[node name="HBox" type="HBoxContainer" parent="Root/CutinPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="CutinPortrait" type="TextureRect" parent="Root/CutinPanel/HBox"]
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CutinLabel" type="Label" parent="Root/CutinPanel/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.22, 1)
+theme_override_font_sizes/font_size = 48
+vertical_alignment = 1
+
+[node name="CalloutPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -168.0
+offset_right = 420.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("panel_dark")
+
+[node name="HBox" type="HBoxContainer" parent="Root/CalloutPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CalloutPortrait" type="TextureRect" parent="Root/CalloutPanel/HBox"]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CalloutLabel" type="Label" parent="Root/CalloutPanel/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ControlsLabel" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -760.0
+offset_top = -42.0
+offset_right = 760.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.95, 0.95, 0.92, 0.88)
+theme_override_colors/font_outline_color = Color(0.06, 0.08, 0.06, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="PauseOverlay" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.08, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Root/PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/PauseOverlay/Center"]
+custom_minimum_size = Vector2(460, 320)
+layout_mode = 2
+theme_override_styles/panel = SubResource("panel_dark")
+
+[node name="VBox" type="VBoxContainer" parent="Root/PauseOverlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="Root/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.22, 1)
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+
+[node name="ResumeBtn" type="Button" parent="Root/PauseOverlay/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+
+[node name="RetryBtn" type="Button" parent="Root/PauseOverlay/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+
+[node name="QuitBtn" type="Button" parent="Root/PauseOverlay/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26

@@ -1,0 +1,107 @@
+keys,en
+all_battlecry_01,"Let's do this, Bro!"
+ui_banner_battlecry_01,"LET'S DO THIS, BRO!"
+long_join_01,Long's in! Try to keep up.
+long_special_01,GOLDEN DRAGON RUSH!
+long_special_02,HUNDRED FISTS!
+long_taunt_01,Fastest feet in the family!
+long_taunt_02,Too slow! Next!
+long_hurt_01,Okay. Now I'm mad.
+long_food_01,Egg roll! Nobody saw that.
+pachai_join_01,"PaChai here. I got you, bro."
+pachai_special_01,WHIRLWIND SWEEP!
+pachai_special_02,RISING TIGER!
+pachai_taunt_01,Helmet on. Let's work.
+pachai_taunt_02,Everybody good? Good.
+pachai_hurt_01,Okay... that one counted.
+pachai_food_01,"Back in it. Thanks, egg roll."
+anong_join_01,Anong. Stay out of my reach.
+anong_special_01,BLAZING FIST!
+anong_special_02,THUNDERCLAP WAVE!
+anong_taunt_01,You're already too close.
+anong_taunt_02,Even more reach. Perfect.
+anong_hurt_01,Hm. Lucky.
+anong_food_01,Fine. One egg roll.
+phouma_join_01,Phouma's here. Belly's warmed up.
+phouma_special_01,QUAKE SLAM!
+phouma_special_02,ANCESTOR'S SUPLEX!
+phouma_taunt_01,That's not a belly. That's armor.
+phouma_taunt_02,Glasses stayed on. You didn't.
+phouma_hurt_01,My glasses! ...Still on. We're good.
+phouma_food_01,Finally. The belly approves.
+all_lowhp_01,"Bro, I need food!"
+all_revive_01,"Get up, bro. We're not done."
+troll_intro_01,FOUR SNACKS. ONE TROLL.
+troll_hurt_01,Snacks... hit back?!
+long_troll_01,Bamboo's clear. Shaman's next.
+shaman_intro_01,Four brothers. So many souls.
+shaman_intro_02,I only need one from each of you.
+long_shaman_01,Not today. Not our village.
+shaman_summon_01,Poj Ntxoog! Your tigers are hungry!
+shaman_taunt_01,One soul loosened. Eleven to go.
+shaman_taunt_02,Lost in the forest. Forever.
+shaman_phase2_01,I walk the bridge between worlds!
+shaman_phase2_02,"Follow me, brothers. If you dare."
+shaman_minions_01,"Rise, dab tuag! Rise, my dead!"
+phouma_shaman_01,Ghosts? Cool. I punch ghosts too.
+pachai_shaman_01,Stay together. He wants us split up.
+anong_shaman_01,Breathe. He's just loud.
+shaman_hurt_01,Mortal fists? IMPOSSIBLE!
+shaman_defeat_01,My spirits... leave me...?
+all_shaman_win_01,"Brothers, bro!"
+ui_title_01,BROTHERS
+ui_title_sub_01,A BEAT-'EM-UP FOR FOUR BROTHERS
+ui_title_tribute_01,A tribute for PaChai · Phouma · Anong · Long
+ui_title_press_01,PRESS ANY BUTTON
+ui_select_01,CHOOSE YOUR BROTHER
+ui_ready_01,GET READY…
+ui_stage1_name_01,BAMBOO HOLLOW
+ui_combo_01,COMBO x{n}
+ui_duo_ready_01,DUO READY!
+ui_meter_low_01,NOT ENOUGH METER
+ui_wave_clear_01,WAVE CLEAR
+ui_stage_clear_01,STAGE CLEAR
+ui_results_time_01,CLEAR TIME
+ui_results_combo_01,MAX COMBO
+ui_results_health_01,HEALTH BONUS
+ui_results_wave_01,WAVE BONUS
+ui_results_total_01,STAGE TOTAL
+ui_pause_retry_01,RETRY STAGE
+ui_pause_quit_01,QUIT TO TITLE
+ui_skip_01,PRESS ANY BUTTON TO SKIP
+ui_thanks_01,Thanks for playing BROTHERS
+ui_brother_long_01,LONG
+ui_brother_pachai_01,PACHAI
+ui_brother_anong_01,ANONG
+ui_brother_phouma_01,PHOUMA
+ui_role_long_01,GOLD · FAST STRIKER
+ui_role_pachai_01,GREEN · ALL-ROUNDER
+ui_role_anong_01,BLUE · LONG REACH
+ui_role_phouma_01,RED · HEAVY GRAPPLER
+ui_stat_str_01,STR
+ui_stat_def_01,DEF
+ui_stat_spi_01,SPI
+ui_stat_agi_01,AGI
+ui_hud_hp_01,HP
+ui_hud_sp_01,SP
+ui_hud_lv_01,LV {n}
+ui_hud_xp_01,XP {cur}/{max}
+ui_hud_go_01,GO! ->
+ui_hud_boss_troll_01,FOREST TROLL
+ui_hud_pipe_01,PIPE x{n}
+ui_hud_controls_01,MOVE: WASD/ARROWS · ATK: J · JUMP: K/SPACE · SPEC: L · SPEC2: I · GRAB: U · PAUSE: ESC
+ui_select_start_01,PRESS ENTER / J TO FIGHT
+ui_select_back_01,ESC: BACK
+ui_select_spec1_01,SPECIAL 1: {name}
+ui_select_spec2_01,LV 5 SPECIAL: {name}
+ui_select_locked_01,LOCKED (LV 5)
+ui_select_unlocked_01,UNLOCKED
+ui_pause_title_01,PAUSED
+ui_pause_resume_01,RESUME
+ui_game_over_01,KNOCKED OUT
+ui_level_up_01,LEVEL UP!
+ui_stat_points_01,STAT POINTS: {n}
+ui_results_xp_01,XP EARNED
+ui_results_continue_01,PLAY AGAIN
+ui_results_select_01,SWITCH BROTHER
+ui_special2_locked_01,UNLOCKS AT LV 5

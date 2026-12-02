@@ -1,0 +1,49 @@
+class_name PlayerSpecialState
+extends FighterState
+## Signature special move state (Lv 1 Special 1 or Lv 5 unlocked Special 2) with brief invulnerability.
+
+var _attack: AttackData
+var _elapsed: float = 0.0
+var _hitbox_on: bool = false
+
+
+func enter(payload: Dictionary = {}) -> void:
+	var player: PlayerFighter = fighter as PlayerFighter
+	_attack = payload.get("attack", null) as AttackData
+	if _attack == null:
+		state_machine.transition_to("idle")
+		return
+	_elapsed = 0.0
+	_hitbox_on = false
+	player.current_pose = "special"
+	player.invuln_timer = maxf(player.invuln_timer, _attack.windup_sec + _attack.active_sec + 0.08)
+	if not _attack.callout_id.is_empty():
+		CombatEventBus.special_cutin_requested.emit(player.character_id, _attack.callout_id)
+
+
+func exit() -> void:
+	fighter.hitbox.deactivate()
+
+
+func physics_update(delta: float) -> void:
+	var player: PlayerFighter = fighter as PlayerFighter
+	if _attack == null:
+		state_machine.transition_to("idle")
+		return
+	_elapsed += delta
+	var active_end: float = _attack.windup_sec + _attack.active_sec
+	var total_dur: float = active_end + _attack.recovery_sec
+
+	if _elapsed >= _attack.windup_sec and _elapsed < active_end:
+		if not _hitbox_on:
+			_hitbox_on = true
+			player.hitbox.activate(_attack, player.facing, player.get_active_reach_multiplier())
+		player.apply_ground_velocity(Vector2(_attack.lunge_speed * float(player.facing), 0.0))
+	else:
+		if _hitbox_on:
+			_hitbox_on = false
+			player.hitbox.deactivate()
+		player.apply_ground_velocity(Vector2.ZERO)
+
+	if _elapsed >= total_dur:
+		state_machine.transition_to("idle")

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyArchetypeResource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_archetype_resource.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_slash"]
+script = ExtResource("2_atk")
+attack_id = "stalker_slash"
+damage = 14
+knockback = Vector2(210, 0)
+launch_z_velocity = 110.0
+hitstun_sec = 0.26
+hitstop_sec = 0.05
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 105.0
+hitbox_size = Vector2(106, 52)
+hitbox_offset = Vector2(68, 0)
+windup_sec = 0.28
+active_sec = 0.14
+recovery_sec = 0.3
+lunge_speed = 230.0
+causes_knockdown = false
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_enemy")
+archetype_id = "shadow_stalker"
+display_name_id = ""
+is_boss = false
+primary_color = Color(0.18, 0.34, 0.42, 1)
+accent_color = Color(0.92, 0.34, 0.36, 1)
+body_scale = Vector2(0.94, 1.02)
+max_hp = 58
+move_speed = 245.0
+attack_range = 115.0
+flank_distance = 210.0
+attack_cooldown_sec = 1.05
+xp_reward = 55
+score_reward = 320
+primary_attack = SubResource("atk_slash")

@@ -1,0 +1,193 @@
+[gd_resource type="Resource" script_class="CharacterStatsResource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_stats_resource.gd" id="1_char"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_jab"]
+script = ExtResource("2_atk")
+attack_id = "anong_long_jab"
+damage = 13
+knockback = Vector2(125, 0)
+launch_z_velocity = 0.0
+hitstun_sec = 0.23
+hitstop_sec = 0.045
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 110.0
+hitbox_size = Vector2(118, 54)
+hitbox_offset = Vector2(78, 0)
+windup_sec = 0.06
+active_sec = 0.1
+recovery_sec = 0.1
+lunge_speed = 95.0
+causes_knockdown = false
+is_special = false
+meter_gain = 9.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_straight"]
+script = ExtResource("2_atk")
+attack_id = "anong_reach_straight"
+damage = 16
+knockback = Vector2(170, 0)
+launch_z_velocity = 80.0
+hitstun_sec = 0.25
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 114.0
+hitbox_size = Vector2(130, 56)
+hitbox_offset = Vector2(86, 0)
+windup_sec = 0.07
+active_sec = 0.11
+recovery_sec = 0.11
+lunge_speed = 115.0
+causes_knockdown = false
+is_special = false
+meter_gain = 11.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_finisher"]
+script = ExtResource("2_atk")
+attack_id = "anong_snap_kick"
+damage = 23
+knockback = Vector2(360, 0)
+launch_z_velocity = 300.0
+hitstun_sec = 0.35
+hitstop_sec = 0.075
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 128.0
+hitbox_size = Vector2(142, 60)
+hitbox_offset = Vector2(94, 0)
+windup_sec = 0.08
+active_sec = 0.12
+recovery_sec = 0.17
+lunge_speed = 135.0
+causes_knockdown = true
+is_special = false
+meter_gain = 16.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_air"]
+script = ExtResource("2_atk")
+attack_id = "anong_air_reach"
+damage = 17
+knockback = Vector2(240, 0)
+launch_z_velocity = 140.0
+hitstun_sec = 0.26
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = -18.0
+z_max = 100.0
+hitbox_size = Vector2(126, 56)
+hitbox_offset = Vector2(76, 0)
+windup_sec = 0.05
+active_sec = 0.18
+recovery_sec = 0.11
+lunge_speed = 115.0
+causes_knockdown = false
+is_special = false
+meter_gain = 12.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_spec1"]
+script = ExtResource("2_atk")
+attack_id = "anong_blazing_fist"
+damage = 38
+knockback = Vector2(430, 0)
+launch_z_velocity = 310.0
+hitstun_sec = 0.42
+hitstop_sec = 0.09
+lane_tolerance = 36.0
+z_min = 0.0
+z_max = 135.0
+hitbox_size = Vector2(230, 70)
+hitbox_offset = Vector2(130, 0)
+windup_sec = 0.09
+active_sec = 0.22
+recovery_sec = 0.18
+lunge_speed = 260.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 35.0
+callout_id = "anong_special_01"
+
+[sub_resource type="Resource" id="atk_spec2"]
+script = ExtResource("2_atk")
+attack_id = "anong_thunderclap_wave"
+damage = 52
+knockback = Vector2(470, 0)
+launch_z_velocity = 380.0
+hitstun_sec = 0.48
+hitstop_sec = 0.1
+lane_tolerance = 46.0
+z_min = 0.0
+z_max = 155.0
+hitbox_size = Vector2(290, 92)
+hitbox_offset = Vector2(155, 0)
+windup_sec = 0.1
+active_sec = 0.26
+recovery_sec = 0.2
+lunge_speed = 120.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 55.0
+callout_id = "anong_special_02"
+
+[sub_resource type="Resource" id="atk_throw"]
+script = ExtResource("2_atk")
+attack_id = "anong_throw"
+damage = 23
+knockback = Vector2(390, 0)
+launch_z_velocity = 260.0
+hitstun_sec = 0.36
+hitstop_sec = 0.06
+lane_tolerance = 32.0
+z_min = 0.0
+z_max = 120.0
+hitbox_size = Vector2(110, 60)
+hitbox_offset = Vector2(64, 0)
+windup_sec = 0.08
+active_sec = 0.1
+recovery_sec = 0.15
+lunge_speed = 0.0
+causes_knockdown = true
+is_special = false
+meter_gain = 14.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_char")
+character_id = "anong"
+name_line_id = "ui_brother_anong_01"
+role_line_id = "ui_role_anong_01"
+primary_color = Color(0.12, 0.44, 0.84, 1)
+accent_color = Color(0.08, 0.56, 0.58, 1)
+secondary_color = Color(0.14, 0.16, 0.22, 1)
+body_scale = Vector2(1.0, 1.04)
+base_max_hp = 125
+base_move_speed = 330.0
+base_jump_velocity = 645.0
+base_str = 7
+base_def = 6
+base_spi = 8
+base_agi = 7
+reach_multiplier = 1.28
+grab_damage_bonus = 1.0
+grab_range_bonus = 12.0
+combo_attacks = Array[ExtResource("2_atk")]([SubResource("atk_jab"), SubResource("atk_straight"), SubResource("atk_finisher")])
+air_attack = SubResource("atk_air")
+special_1 = SubResource("atk_spec1")
+special_2 = SubResource("atk_spec2")
+grab_throw_attack = SubResource("atk_throw")
+join_callout_id = "anong_join_01"
+hurt_callout_id = "anong_hurt_01"
+food_callout_id = "anong_food_01"
+combo_taunt_id = "anong_taunt_01"
+wave_taunt_id = ""
+pipe_taunt_id = "anong_taunt_02"
+special_1_name_id = "anong_special_01"
+special_2_name_id = "anong_special_02"

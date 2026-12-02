@@ -1,0 +1,215 @@
+[gd_resource type="Resource" script_class="CharacterStatsResource" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_stats_resource.gd" id="1_char"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_jab"]
+script = ExtResource("2_atk")
+attack_id = "long_jab"
+damage = 11
+knockback = Vector2(90, 0)
+launch_z_velocity = 0.0
+hitstun_sec = 0.2
+hitstop_sec = 0.04
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 105.0
+hitbox_size = Vector2(88, 52)
+hitbox_offset = Vector2(58, 0)
+windup_sec = 0.05
+active_sec = 0.09
+recovery_sec = 0.09
+lunge_speed = 110.0
+causes_knockdown = false
+is_special = false
+meter_gain = 8.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_cross"]
+script = ExtResource("2_atk")
+attack_id = "long_cross"
+damage = 13
+knockback = Vector2(120, 0)
+launch_z_velocity = 0.0
+hitstun_sec = 0.22
+hitstop_sec = 0.045
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 105.0
+hitbox_size = Vector2(96, 54)
+hitbox_offset = Vector2(64, 0)
+windup_sec = 0.05
+active_sec = 0.1
+recovery_sec = 0.1
+lunge_speed = 130.0
+causes_knockdown = false
+is_special = false
+meter_gain = 10.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_kick"]
+script = ExtResource("2_atk")
+attack_id = "long_spin_kick"
+damage = 15
+knockback = Vector2(160, 0)
+launch_z_velocity = 180.0
+hitstun_sec = 0.26
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 115.0
+hitbox_size = Vector2(104, 58)
+hitbox_offset = Vector2(68, 0)
+windup_sec = 0.06
+active_sec = 0.11
+recovery_sec = 0.11
+lunge_speed = 160.0
+causes_knockdown = false
+is_special = false
+meter_gain = 12.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_finisher"]
+script = ExtResource("2_atk")
+attack_id = "long_dragon_heel"
+damage = 20
+knockback = Vector2(320, 0)
+launch_z_velocity = 320.0
+hitstun_sec = 0.34
+hitstop_sec = 0.075
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 125.0
+hitbox_size = Vector2(114, 60)
+hitbox_offset = Vector2(74, 0)
+windup_sec = 0.08
+active_sec = 0.12
+recovery_sec = 0.16
+lunge_speed = 210.0
+causes_knockdown = true
+is_special = false
+meter_gain = 16.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_air"]
+script = ExtResource("2_atk")
+attack_id = "long_air_kick"
+damage = 15
+knockback = Vector2(210, 0)
+launch_z_velocity = 140.0
+hitstun_sec = 0.26
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = -18.0
+z_max = 95.0
+hitbox_size = Vector2(100, 56)
+hitbox_offset = Vector2(56, 0)
+windup_sec = 0.04
+active_sec = 0.18
+recovery_sec = 0.1
+lunge_speed = 140.0
+causes_knockdown = false
+is_special = false
+meter_gain = 11.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_spec1"]
+script = ExtResource("2_atk")
+attack_id = "long_golden_dragon_rush"
+damage = 34
+knockback = Vector2(390, 0)
+launch_z_velocity = 340.0
+hitstun_sec = 0.42
+hitstop_sec = 0.09
+lane_tolerance = 36.0
+z_min = 0.0
+z_max = 135.0
+hitbox_size = Vector2(170, 74)
+hitbox_offset = Vector2(88, 0)
+windup_sec = 0.08
+active_sec = 0.24
+recovery_sec = 0.16
+lunge_speed = 540.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 35.0
+callout_id = "long_special_01"
+
+[sub_resource type="Resource" id="atk_spec2"]
+script = ExtResource("2_atk")
+attack_id = "long_hundred_fists"
+damage = 48
+knockback = Vector2(440, 0)
+launch_z_velocity = 410.0
+hitstun_sec = 0.48
+hitstop_sec = 0.1
+lane_tolerance = 40.0
+z_min = 0.0
+z_max = 150.0
+hitbox_size = Vector2(165, 86)
+hitbox_offset = Vector2(82, 0)
+windup_sec = 0.1
+active_sec = 0.3
+recovery_sec = 0.2
+lunge_speed = 140.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 55.0
+callout_id = "long_special_02"
+
+[sub_resource type="Resource" id="atk_throw"]
+script = ExtResource("2_atk")
+attack_id = "long_throw"
+damage = 22
+knockback = Vector2(360, 0)
+launch_z_velocity = 280.0
+hitstun_sec = 0.36
+hitstop_sec = 0.06
+lane_tolerance = 32.0
+z_min = 0.0
+z_max = 120.0
+hitbox_size = Vector2(100, 60)
+hitbox_offset = Vector2(54, 0)
+windup_sec = 0.08
+active_sec = 0.1
+recovery_sec = 0.15
+lunge_speed = 0.0
+causes_knockdown = true
+is_special = false
+meter_gain = 14.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_char")
+character_id = "long"
+name_line_id = "ui_brother_long_01"
+role_line_id = "ui_role_long_01"
+primary_color = Color(0.95, 0.72, 0.08, 1)
+accent_color = Color(0.11, 0.12, 0.14, 1)
+secondary_color = Color(0.15, 0.25, 0.45, 1)
+body_scale = Vector2(0.98, 0.98)
+base_max_hp = 115
+base_move_speed = 385.0
+base_jump_velocity = 680.0
+base_str = 6
+base_def = 5
+base_spi = 6
+base_agi = 9
+reach_multiplier = 1.0
+grab_damage_bonus = 1.0
+grab_range_bonus = 0.0
+combo_attacks = Array[ExtResource("2_atk")]([SubResource("atk_jab"), SubResource("atk_cross"), SubResource("atk_kick"), SubResource("atk_finisher")])
+air_attack = SubResource("atk_air")
+special_1 = SubResource("atk_spec1")
+special_2 = SubResource("atk_spec2")
+grab_throw_attack = SubResource("atk_throw")
+join_callout_id = "long_join_01"
+hurt_callout_id = "long_hurt_01"
+food_callout_id = "long_food_01"
+combo_taunt_id = "long_taunt_01"
+wave_taunt_id = "long_taunt_02"
+pipe_taunt_id = ""
+special_1_name_id = "long_special_01"
+special_2_name_id = "long_special_02"

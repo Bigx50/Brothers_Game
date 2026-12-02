@@ -1,0 +1,27 @@
+class_name PlayerIdleState
+extends FighterState
+## Standing state awaiting movement, jump, combo attack, grab, or special input.
+
+
+func enter(_payload: Dictionary = {}) -> void:
+	fighter.current_pose = "idle"
+	fighter.velocity = Vector2.ZERO
+
+
+func physics_update(_delta: float) -> void:
+	var player: PlayerFighter = fighter as PlayerFighter
+	if player.is_slot_just_pressed("special2") and player.try_start_special(2):
+		return
+	if player.is_slot_just_pressed("special") and player.try_start_special(1):
+		return
+	if player.is_slot_just_pressed("grab") and player.try_start_grab():
+		return
+	if player.is_slot_just_pressed("attack"):
+		state_machine.transition_to("attack", {"combo_index": 0})
+		return
+	if player.is_slot_just_pressed("jump") and player.is_grounded():
+		state_machine.transition_to("jump")
+		return
+	var move_dir: Vector2 = player.get_move_input()
+	if move_dir.length_squared() > 0.01:
+		state_machine.transition_to("move")

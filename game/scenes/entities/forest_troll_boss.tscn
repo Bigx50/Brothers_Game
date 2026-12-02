@@ -1,0 +1,82 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/forest_troll_boss.gd" id="1_boss"]
+[ext_resource type="Resource" path="res://data/enemies/forest_troll.tres" id="2_arch"]
+[ext_resource type="Script" path="res://scripts/combat/fighter_shadow.gd" id="3_shadow"]
+[ext_resource type="Script" path="res://scripts/combat/cartoon_fighter_visual.gd" id="4_visual"]
+[ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="5_hitbox"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/state_machine.gd" id="7_fsm"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_idle_state.gd" id="8_idle"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_approach_state.gd" id="9_app"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_flank_state.gd" id="10_flank"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_attack_state.gd" id="11_atk"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_hurt_state.gd" id="12_hurt"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_knockdown_state.gd" id="13_kd"]
+
+[sub_resource type="CapsuleShape2D" id="body_shape"]
+radius = 30.0
+height = 68.0
+
+[sub_resource type="RectangleShape2D" id="hitbox_shape"]
+size = Vector2(180, 82)
+
+[sub_resource type="RectangleShape2D" id="hurtbox_shape"]
+size = Vector2(116, 86)
+
+[node name="ForestTrollBoss" type="CharacterBody2D"]
+script = ExtResource("1_boss")
+archetype = ExtResource("2_arch")
+
+[node name="Shadow" type="Node2D" parent="."]
+script = ExtResource("3_shadow")
+radius_x = 52.0
+radius_y = 18.0
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Visual" type="Node2D" parent="VisualPivot"]
+script = ExtResource("4_visual")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("body_shape")
+
+[node name="Hitbox" type="Area2D" parent="."]
+monitoring = false
+monitorable = false
+script = ExtResource("5_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+position = Vector2(88, 0)
+shape = SubResource("hitbox_shape")
+disabled = true
+
+[node name="Hurtbox" type="Area2D" parent="."]
+monitoring = false
+script = ExtResource("6_hurtbox")
+z_max = 155.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("hurtbox_shape")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("7_fsm")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("8_idle")
+
+[node name="Approach" type="Node" parent="StateMachine"]
+script = ExtResource("9_app")
+
+[node name="Flank" type="Node" parent="StateMachine"]
+script = ExtResource("10_flank")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("11_atk")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("12_hurt")
+
+[node name="Knockdown" type="Node" parent="StateMachine"]
+script = ExtResource("13_kd")

@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="EnemyArchetypeResource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_archetype_resource.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_smash"]
+script = ExtResource("2_atk")
+attack_id = "troll_smash"
+damage = 24
+knockback = Vector2(360, 0)
+launch_z_velocity = 320.0
+hitstun_sec = 0.38
+hitstop_sec = 0.085
+lane_tolerance = 44.0
+z_min = 0.0
+z_max = 130.0
+hitbox_size = Vector2(185, 84)
+hitbox_offset = Vector2(88, 0)
+windup_sec = 0.52
+active_sec = 0.2
+recovery_sec = 0.55
+lunge_speed = 90.0
+causes_knockdown = true
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_charge"]
+script = ExtResource("2_atk")
+attack_id = "troll_charge"
+damage = 28
+knockback = Vector2(440, 0)
+launch_z_velocity = 360.0
+hitstun_sec = 0.42
+hitstop_sec = 0.09
+lane_tolerance = 38.0
+z_min = 0.0
+z_max = 140.0
+hitbox_size = Vector2(150, 76)
+hitbox_offset = Vector2(72, 0)
+windup_sec = 0.45
+active_sec = 0.42
+recovery_sec = 0.62
+lunge_speed = 460.0
+causes_knockdown = true
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_enemy")
+archetype_id = "forest_troll"
+display_name_id = "ui_hud_boss_troll_01"
+is_boss = true
+primary_color = Color(0.28, 0.48, 0.22, 1)
+accent_color = Color(0.56, 0.36, 0.2, 1)
+body_scale = Vector2(1.55, 1.5)
+max_hp = 380
+move_speed = 175.0
+attack_range = 155.0
+flank_distance = 220.0
+attack_cooldown_sec = 1.45
+xp_reward = 240
+score_reward = 1500
+primary_attack = SubResource("atk_smash")
+secondary_attack = SubResource("atk_charge")

@@ -1,0 +1,193 @@
+[gd_resource type="Resource" script_class="CharacterStatsResource" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/character_stats_resource.gd" id="1_char"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_jab"]
+script = ExtResource("2_atk")
+attack_id = "pachai_jab"
+damage = 13
+knockback = Vector2(105, 0)
+launch_z_velocity = 0.0
+hitstun_sec = 0.22
+hitstop_sec = 0.045
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 108.0
+hitbox_size = Vector2(94, 54)
+hitbox_offset = Vector2(62, 0)
+windup_sec = 0.06
+active_sec = 0.1
+recovery_sec = 0.1
+lunge_speed = 100.0
+causes_knockdown = false
+is_special = false
+meter_gain = 9.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_hook"]
+script = ExtResource("2_atk")
+attack_id = "pachai_hook"
+damage = 16
+knockback = Vector2(145, 0)
+launch_z_velocity = 110.0
+hitstun_sec = 0.25
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 112.0
+hitbox_size = Vector2(102, 56)
+hitbox_offset = Vector2(66, 0)
+windup_sec = 0.07
+active_sec = 0.11
+recovery_sec = 0.11
+lunge_speed = 120.0
+causes_knockdown = false
+is_special = false
+meter_gain = 11.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_finisher"]
+script = ExtResource("2_atk")
+attack_id = "pachai_upper"
+damage = 22
+knockback = Vector2(280, 0)
+launch_z_velocity = 370.0
+hitstun_sec = 0.35
+hitstop_sec = 0.075
+lane_tolerance = 28.0
+z_min = 0.0
+z_max = 130.0
+hitbox_size = Vector2(110, 60)
+hitbox_offset = Vector2(70, 0)
+windup_sec = 0.09
+active_sec = 0.12
+recovery_sec = 0.16
+lunge_speed = 145.0
+causes_knockdown = true
+is_special = false
+meter_gain = 16.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_air"]
+script = ExtResource("2_atk")
+attack_id = "pachai_air_knee"
+damage = 16
+knockback = Vector2(220, 0)
+launch_z_velocity = 160.0
+hitstun_sec = 0.26
+hitstop_sec = 0.055
+lane_tolerance = 28.0
+z_min = -18.0
+z_max = 98.0
+hitbox_size = Vector2(98, 56)
+hitbox_offset = Vector2(58, 0)
+windup_sec = 0.05
+active_sec = 0.18
+recovery_sec = 0.11
+lunge_speed = 125.0
+causes_knockdown = false
+is_special = false
+meter_gain = 12.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_spec1"]
+script = ExtResource("2_atk")
+attack_id = "pachai_whirlwind_sweep"
+damage = 34
+knockback = Vector2(360, 0)
+launch_z_velocity = 300.0
+hitstun_sec = 0.4
+hitstop_sec = 0.085
+lane_tolerance = 44.0
+z_min = 0.0
+z_max = 130.0
+hitbox_size = Vector2(210, 88)
+hitbox_offset = Vector2(0, 0)
+windup_sec = 0.09
+active_sec = 0.22
+recovery_sec = 0.18
+lunge_speed = 60.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 35.0
+callout_id = "pachai_special_01"
+
+[sub_resource type="Resource" id="atk_spec2"]
+script = ExtResource("2_atk")
+attack_id = "pachai_rising_tiger"
+damage = 50
+knockback = Vector2(310, 0)
+launch_z_velocity = 500.0
+hitstun_sec = 0.5
+hitstop_sec = 0.1
+lane_tolerance = 38.0
+z_min = 0.0
+z_max = 180.0
+hitbox_size = Vector2(150, 76)
+hitbox_offset = Vector2(72, 0)
+windup_sec = 0.09
+active_sec = 0.26
+recovery_sec = 0.2
+lunge_speed = 240.0
+causes_knockdown = true
+is_special = true
+meter_gain = 0.0
+meter_cost = 55.0
+callout_id = "pachai_special_02"
+
+[sub_resource type="Resource" id="atk_throw"]
+script = ExtResource("2_atk")
+attack_id = "pachai_throw"
+damage = 25
+knockback = Vector2(360, 0)
+launch_z_velocity = 290.0
+hitstun_sec = 0.38
+hitstop_sec = 0.065
+lane_tolerance = 32.0
+z_min = 0.0
+z_max = 120.0
+hitbox_size = Vector2(104, 62)
+hitbox_offset = Vector2(56, 0)
+windup_sec = 0.08
+active_sec = 0.1
+recovery_sec = 0.15
+lunge_speed = 0.0
+causes_knockdown = true
+is_special = false
+meter_gain = 15.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_char")
+character_id = "pachai"
+name_line_id = "ui_brother_pachai_01"
+role_line_id = "ui_role_pachai_01"
+primary_color = Color(0.18, 0.68, 0.3, 1)
+accent_color = Color(0.95, 0.94, 0.89, 1)
+secondary_color = Color(0.47, 0.44, 0.34, 1)
+body_scale = Vector2(1.0, 1.02)
+base_max_hp = 135
+base_move_speed = 335.0
+base_jump_velocity = 650.0
+base_str = 7
+base_def = 7
+base_spi = 7
+base_agi = 7
+reach_multiplier = 1.05
+grab_damage_bonus = 1.08
+grab_range_bonus = 6.0
+combo_attacks = Array[ExtResource("2_atk")]([SubResource("atk_jab"), SubResource("atk_hook"), SubResource("atk_finisher")])
+air_attack = SubResource("atk_air")
+special_1 = SubResource("atk_spec1")
+special_2 = SubResource("atk_spec2")
+grab_throw_attack = SubResource("atk_throw")
+join_callout_id = "pachai_join_01"
+hurt_callout_id = "pachai_hurt_01"
+food_callout_id = "pachai_food_01"
+combo_taunt_id = "pachai_taunt_01"
+wave_taunt_id = "pachai_taunt_02"
+pipe_taunt_id = ""
+special_1_name_id = "pachai_special_01"
+special_2_name_id = "pachai_special_02"

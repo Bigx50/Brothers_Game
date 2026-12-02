@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="LevelCurveResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/level_curve_resource.gd" id="1_curve"]
+
+[resource]
+script = ExtResource("1_curve")
+max_level = 20
+second_special_unlock_level = 5
+stat_points_per_level = 2
+xp_thresholds = PackedInt32Array(0, 120, 280, 480, 740, 1060, 1450, 1920, 2480, 3140, 3910, 4800, 5820, 6980, 8300, 9790, 11460, 13320, 15390, 17700)
