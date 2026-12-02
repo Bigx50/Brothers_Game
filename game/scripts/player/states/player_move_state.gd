@@ -1,10 +1,11 @@
 class_name PlayerMoveState
 extends FighterState
-## 2.5D ground movement across X and clamped Y-lane depth.
+## 2.5D ground movement across X and Y-lane playing 12 FPS walk clip.
 
 
 func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "move"
+	fighter.play_anim("walk")
 
 
 func physics_update(_delta: float) -> void:

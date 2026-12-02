@@ -1,6 +1,6 @@
 class_name PickupItem
 extends Node2D
-## Depth-aware stage pickup supporting Egg Roll (HP heal) and Steel Pipe (reach boost).
+## Depth-aware stage pickup supporting cel-shaded Egg Roll heals and Metal Pipe weapons.
 
 @export_enum("egg_roll", "pipe") var pickup_type: String = "egg_roll"
 @export var heal_amount: int = 55
@@ -9,12 +9,15 @@ extends Node2D
 var _bob_time: float = 0.0
 var _collected: bool = false
 
+@onready var item_sprite: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
+
 
 func _physics_process(delta: float) -> void:
 	if _collected:
 		return
 	_bob_time += delta
-	queue_redraw()
+	if item_sprite != null:
+		item_sprite.position.y = -24.0 + sin(_bob_time * 4.5) * 4.5
 	for node: Node in get_tree().get_nodes_in_group("players"):
 		if not (node is PlayerFighter):
 			continue
@@ -35,26 +38,3 @@ func _collect(player: PlayerFighter) -> void:
 	else:
 		player.pickup_pipe(pipe_uses)
 	queue_free()
-
-
-func _draw() -> void:
-	var bob: float = sin(_bob_time * 4.5) * 4.0
-	# Grounded shadow
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.36))
-	draw_circle(Vector2.ZERO, 22.0, Color(0.05, 0.06, 0.05, 0.35))
-	draw_set_transform(Vector2(0.0, -14.0 + bob), 0.0, Vector2.ONE)
-
-	if pickup_type == "egg_roll":
-		# Warm golden crispy egg roll on a small leaf plate
-		draw_circle(Vector2.ZERO, 22.0, Color(0.98, 0.92, 0.55, 0.25))
-		draw_rect(Rect2(-20.0, -9.0, 40.0, 18.0), Color(0.18, 0.1, 0.04, 1.0), true)
-		draw_rect(Rect2(-18.0, -7.0, 36.0, 14.0), Color(0.86, 0.56, 0.18, 1.0), true)
-		draw_rect(Rect2(-13.0, -4.0, 26.0, 4.0), Color(0.98, 0.78, 0.36, 1.0), true)
-	else:
-		# Metallic cartoon steel pipe
-		draw_circle(Vector2.ZERO, 24.0, Color(0.55, 0.85, 1.0, 0.22))
-		draw_line(Vector2(-26.0, 6.0), Vector2(26.0, -8.0), Color(0.1, 0.12, 0.16, 1.0), 12.0)
-		draw_line(Vector2(-26.0, 6.0), Vector2(26.0, -8.0), Color(0.75, 0.82, 0.88, 1.0), 7.0)
-		draw_line(Vector2(-20.0, 3.0), Vector2(20.0, -7.0), Color(0.95, 0.98, 1.0, 1.0), 2.5)
-
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

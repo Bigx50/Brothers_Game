@@ -1,0 +1,116 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_fighter.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://art/shared/ground_shadow.png" id="2_shadow_tex"]
+[ext_resource type="Texture2D" path="res://art/shared/player_ring.png" id="3_ring_tex"]
+[ext_resource type="Texture2D" path="res://art/characters/long/long_sheet.png" id="4_sheet"]
+[ext_resource type="Texture2D" path="res://art/shared/metal_pipe.png" id="5_pipe_tex"]
+[ext_resource type="AnimationLibrary" path="res://characters/anim_libs/long_anims.tres" id="6_anim_lib"]
+[ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="7_hitbox"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="8_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/expression_controller.gd" id="9_expr"]
+[ext_resource type="Script" path="res://scripts/combat/state_machine.gd" id="10_fsm"]
+[ext_resource type="Script" path="res://scripts/player/states/player_idle_state.gd" id="11_idle"]
+[ext_resource type="Script" path="res://scripts/player/states/player_move_state.gd" id="12_move"]
+[ext_resource type="Script" path="res://scripts/player/states/player_jump_state.gd" id="13_jump"]
+[ext_resource type="Script" path="res://scripts/player/states/player_attack_state.gd" id="14_atk"]
+[ext_resource type="Script" path="res://scripts/player/states/player_special_state.gd" id="15_spec"]
+[ext_resource type="Script" path="res://scripts/player/states/player_grab_state.gd" id="16_grab"]
+[ext_resource type="Script" path="res://scripts/player/states/player_hurt_state.gd" id="17_hurt"]
+[ext_resource type="Script" path="res://scripts/player/states/player_knockdown_state.gd" id="18_kd"]
+
+[sub_resource type="CapsuleShape2D" id="body_shape"]
+radius = 22.0
+height = 48.0
+
+[sub_resource type="RectangleShape2D" id="hitbox_shape"]
+size = Vector2(104, 62)
+
+[sub_resource type="RectangleShape2D" id="hurtbox_shape"]
+size = Vector2(74, 150)
+
+[node name="BrotherBase" type="CharacterBody2D"]
+script = ExtResource("1_player")
+
+[node name="GroundShadow" type="Sprite2D" parent="."]
+texture = ExtResource("2_shadow_tex")
+
+[node name="PlayerRing" type="Sprite2D" parent="."]
+texture = ExtResource("3_ring_tex")
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="BodySprite" type="Sprite2D" parent="VisualPivot"]
+position = Vector2(0, -134)
+texture = ExtResource("4_sheet")
+hframes = 12
+vframes = 14
+
+[node name="WeaponSocket" type="Node2D" parent="VisualPivot"]
+visible = false
+position = Vector2(52, -110)
+
+[node name="PipeSprite" type="Sprite2D" parent="VisualPivot/WeaponSocket"]
+texture = ExtResource("5_pipe_tex")
+
+[node name="HitboxPivot" type="Node2D" parent="VisualPivot"]
+
+[node name="Hitbox" type="Area2D" parent="VisualPivot/HitboxPivot"]
+monitoring = false
+monitorable = false
+script = ExtResource("7_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/HitboxPivot/Hitbox"]
+position = Vector2(68, -96)
+shape = SubResource("hitbox_shape")
+disabled = true
+
+[node name="Hurtbox" type="Area2D" parent="VisualPivot"]
+monitoring = false
+script = ExtResource("8_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/Hurtbox"]
+position = Vector2(0, -104)
+shape = SubResource("hurtbox_shape")
+
+[node name="VfxSocket" type="Marker2D" parent="VisualPivot"]
+position = Vector2(56, -108)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("body_shape")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": ExtResource("6_anim_lib")
+}
+
+[node name="ExpressionController" type="Node" parent="."]
+script = ExtResource("9_expr")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("10_fsm")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("11_idle")
+
+[node name="Move" type="Node" parent="StateMachine"]
+script = ExtResource("12_move")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("13_jump")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("14_atk")
+
+[node name="Special" type="Node" parent="StateMachine"]
+script = ExtResource("15_spec")
+
+[node name="Grab" type="Node" parent="StateMachine"]
+script = ExtResource("16_grab")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("17_hurt")
+
+[node name="Knockdown" type="Node" parent="StateMachine"]
+script = ExtResource("18_kd")

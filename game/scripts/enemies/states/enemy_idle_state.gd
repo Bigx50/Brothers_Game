@@ -1,6 +1,6 @@
 class_name EnemyIdleState
 extends FighterState
-## Brief decision state routing enemy to approach or flank based on token availability.
+## Brief decision state playing 12 FPS idle before routing to approach or flank.
 
 var _think_timer: float = 0.0
 
@@ -8,6 +8,7 @@ var _think_timer: float = 0.0
 func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "idle"
 	fighter.velocity = Vector2.ZERO
+	fighter.play_anim("idle")
 	_think_timer = 0.16
 
 

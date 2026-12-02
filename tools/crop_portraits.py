@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Crop square 256x256 expression portraits from docs/art_refs/*.png.
+"""Crop 256x256 transparent expression portraits from docs/art_refs/*.png.
 
 Generates:
-    game/assets/portraits/<brother>_{neutral,grit,hurt,laugh}.png
+    game/art/portraits/<brother>/{neutral,grit,hurt,laugh}.png  (primary Phase 1 path)
+    game/assets/portraits/<brother>_{neutral,grit,hurt,laugh}.png  (legacy mirror)
 
 Usage:
     python3 tools/crop_portraits.py
@@ -10,16 +11,16 @@ Usage:
 
 from __future__ import annotations
 
+from collections import deque
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 ART_REFS = ROOT / "docs" / "art_refs"
-OUT_DIR = ROOT / "game" / "assets" / "portraits"
+PRIMARY_OUT = ROOT / "game" / "art" / "portraits"
+LEGACY_OUT = ROOT / "game" / "assets" / "portraits"
 TARGET_SIZE = (256, 256)
 
-# Crop boxes (left, top, right, bottom) measured on 1024x576 reference sheets.
-# Characters with 3 distinct portraits map the 4th mood to the closest expression.
 PORTRAIT_CROPS: dict[str, tuple[str, dict[str, tuple[int, int, int, int]]]] = {
     "long": (
         "Long.png",
@@ -60,45 +61,72 @@ PORTRAIT_CROPS: dict[str, tuple[str, dict[str, tuple[int, int, int, int]]]] = {
 }
 
 
-def make_square_crop(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
-    """Crop box, fit into a square canvas preserving background color, and resize to 256x256."""
+def remove_outer_background(img: Image.Image, tolerance: int = 34) -> Image.Image:
+    """Flood-fill outer flat sheet backdrop from corners into clean transparency."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    bg = px[0, 0]
+    visited = bytearray(w * h)
+    q: deque[tuple[int, int]] = deque()
+
+    def close_to_bg(c: tuple[int, int, int, int]) -> bool:
+        return (
+            abs(c[0] - bg[0]) <= tolerance
+            and abs(c[1] - bg[1]) <= tolerance
+            and abs(c[2] - bg[2]) <= tolerance
+        )
+
+    for sx in (0, w - 1):
+        for sy in range(h):
+            if close_to_bg(px[sx, sy]):
+                visited[sy * w + sx] = 1
+                q.append((sx, sy))
+    for sy in (0, h - 1):
+        for sx in range(w):
+            idx = sy * w + sx
+            if not visited[idx] and close_to_bg(px[sx, sy]):
+                visited[idx] = 1
+                q.append((sx, sy))
+
+    while q:
+        x, y = q.popleft()
+        px[x, y] = (0, 0, 0, 0)
+        for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if 0 <= nx < w and 0 <= ny < h:
+                idx = ny * w + nx
+                if not visited[idx] and close_to_bg(px[nx, ny]):
+                    visited[idx] = 1
+                    q.append((nx, ny))
+    return rgba
+
+
+def make_transparent_portrait(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
     left, top, right, bottom = box
-    left = max(0, left)
-    top = max(0, top)
-    right = min(img.width, right)
-    bottom = min(img.height, bottom)
-    cropped = img.crop((left, top, right, bottom)).convert("RGBA")
-
-    # Sample top-left pixel as padding background so aspect squaring is seamless
-    bg_color = cropped.getpixel((0, 0))
-    side = max(cropped.width, cropped.height)
-    square = Image.new("RGBA", (side, side), bg_color)
-    offset = ((side - cropped.width) // 2, (side - cropped.height) // 2)
-    square.paste(cropped, offset, cropped)
-    resized = square.resize(TARGET_SIZE, Image.Resampling.LANCZOS)
-
-    # Apply subtle rounded-corner mask for clean cartoon HUD badges
-    mask = Image.new("L", TARGET_SIZE, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.rounded_rectangle((4, 4, TARGET_SIZE[0] - 5, TARGET_SIZE[1] - 5), radius=28, fill=255)
-    resized.putalpha(mask)
-    return resized
+    cropped = img.crop((max(0, left), max(0, top), min(img.width, right), min(img.height, bottom)))
+    clean = remove_outer_background(cropped)
+    side = max(clean.width, clean.height)
+    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    square.paste(clean, ((side - clean.width) // 2, (side - clean.height) // 2), clean)
+    return square.resize(TARGET_SIZE, Image.Resampling.LANCZOS)
 
 
 def main() -> int:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    LEGACY_OUT.mkdir(parents=True, exist_ok=True)
     generated = 0
     for brother, (filename, moods) in PORTRAIT_CROPS.items():
         src_path = ART_REFS / filename
         if not src_path.exists():
             raise FileNotFoundError(f"Missing art ref: {src_path}")
+        out_dir = PRIMARY_OUT / brother
+        out_dir.mkdir(parents=True, exist_ok=True)
         with Image.open(src_path) as sheet:
             for mood, box in moods.items():
-                portrait = make_square_crop(sheet, box)
-                out_path = OUT_DIR / f"{brother}_{mood}.png"
-                portrait.save(out_path)
+                portrait = make_transparent_portrait(sheet, box)
+                portrait.save(out_dir / f"{mood}.png")
+                portrait.save(LEGACY_OUT / f"{brother}_{mood}.png")
                 generated += 1
-    print(f"Generated {generated} expression portraits in {OUT_DIR}.")
+    print(f"Generated {generated} transparent 256x256 portraits in {PRIMARY_OUT} (mirrored to {LEGACY_OUT}).")
     return 0
 
 

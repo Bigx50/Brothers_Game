@@ -1,14 +1,15 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/stage_hud.gd" id="1_hud"]
+[ext_resource type="PackedScene" path="res://ui/special_cutin.tscn" id="2_cutin"]
 
 [sub_resource type="StyleBoxFlat" id="panel_dark"]
-bg_color = Color(0.08, 0.1, 0.14, 0.88)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.95, 0.78, 0.22, 1)
+bg_color = Color(0.08, 0.1, 0.14, 0.9)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.788, 0.231, 0.231, 1)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
@@ -222,38 +223,9 @@ theme_override_font_sizes/font_size = 66
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CutinPanel" type="PanelContainer" parent="Root"]
+[node name="SpecialCutin" parent="Root" instance=ExtResource("2_cutin")]
 visible = false
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -460.0
-offset_top = -70.0
-offset_right = 460.0
-offset_bottom = 70.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("panel_dark")
-
-[node name="HBox" type="HBoxContainer" parent="Root/CutinPanel"]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="CutinPortrait" type="TextureRect" parent="Root/CutinPanel/HBox"]
-custom_minimum_size = Vector2(108, 108)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CutinLabel" type="Label" parent="Root/CutinPanel/HBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.22, 1)
-theme_override_font_sizes/font_size = 48
-vertical_alignment = 1
 
 [node name="CalloutPanel" type="PanelContainer" parent="Root"]
 visible = false

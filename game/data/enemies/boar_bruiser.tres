@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="EnemyArchetypeResource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_archetype_resource.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
+
+[sub_resource type="Resource" id="atk_charge"]
+script = ExtResource("2_atk")
+attack_id = "attack_shoulder_charge"
+damage = 18
+knockback = Vector2(310, 0)
+launch_z_velocity = 240.0
+hitstun_sec = 0.32
+hitstop_sec = 0.06
+lane_tolerance = 32.0
+z_min = 0.0
+z_max = 115.0
+hitbox_size = Vector2(118, 66)
+hitbox_offset = Vector2(72, -96)
+windup_sec = 0.32
+active_sec = 0.22
+recovery_sec = 0.28
+lunge_speed = 380.0
+causes_knockdown = true
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_haymaker"]
+script = ExtResource("2_atk")
+attack_id = "attack_haymaker"
+damage = 16
+knockback = Vector2(240, 0)
+launch_z_velocity = 140.0
+hitstun_sec = 0.28
+hitstop_sec = 0.055
+lane_tolerance = 30.0
+z_min = 0.0
+z_max = 112.0
+hitbox_size = Vector2(108, 60)
+hitbox_offset = Vector2(68, -96)
+windup_sec = 0.28
+active_sec = 0.17
+recovery_sec = 0.24
+lunge_speed = 120.0
+causes_knockdown = false
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[resource]
+script = ExtResource("1_enemy")
+archetype_id = "boar_bruiser"
+display_name_id = ""
+is_boss = false
+primary_color = Color(0.32, 0.26, 0.37, 1)
+accent_color = Color(0.52, 0.34, 0.2, 1)
+body_scale = Vector2(1.06, 1.06)
+max_hp = 105
+move_speed = 175.0
+attack_range = 112.0
+flank_distance = 170.0
+attack_cooldown_sec = 1.45
+xp_reward = 75
+score_reward = 420
+primary_attack = SubResource("atk_charge")
+secondary_attack = SubResource("atk_haymaker")

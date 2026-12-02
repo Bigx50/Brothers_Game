@@ -1,6 +1,6 @@
 class_name PlayerAttackState
 extends FighterState
-## Grounded multi-hit combo chain with input buffering and forward micro-lunge.
+## Grounded multi-hit combo chain driving attack_1..4 / pipe_attack 12 FPS clips.
 
 var _combo_index: int = 0
 var _attack: AttackData
@@ -23,6 +23,12 @@ func enter(payload: Dictionary = {}) -> void:
 	_next_queued = false
 	player.current_pose = "attack"
 	player.hitbox.deactivate()
+
+	if player.pipe_uses > 0:
+		player.play_anim("pipe_attack", true)
+	else:
+		var clip_num: int = clampi(_combo_index + 1, 1, 4)
+		player.play_anim("attack_%d" % clip_num, true)
 
 
 func exit() -> void:

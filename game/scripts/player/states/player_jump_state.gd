@@ -1,6 +1,6 @@
 class_name PlayerJumpState
 extends FighterState
-## Airborne jump arc using z_height with optional single aerial kick.
+## Airborne jump arc using z_height with jump_rise, jump_fall, and air_attack clips.
 
 var _air_attack_used: bool = false
 var _air_active_timer: float = 0.0
@@ -11,6 +11,7 @@ func enter(_payload: Dictionary = {}) -> void:
 	_air_active_timer = 0.0
 	fighter.current_pose = "jump"
 	fighter.start_jump()
+	fighter.play_anim("jump_rise", true)
 
 
 func exit() -> void:
@@ -34,6 +35,7 @@ func physics_update(delta: float) -> void:
 			_air_attack_used = true
 			_air_active_timer = air_atk.active_sec
 			player.current_pose = "attack"
+			player.play_anim("air_attack", true)
 			player.hitbox.activate(air_atk, player.facing, player.get_active_reach_multiplier())
 
 	if _air_active_timer > 0.0:
@@ -41,6 +43,9 @@ func physics_update(delta: float) -> void:
 		if _air_active_timer <= 0.0:
 			player.hitbox.deactivate()
 			player.current_pose = "jump"
+			player.play_anim("jump_fall")
+	elif player.z_velocity < 0.0 and not _air_attack_used:
+		player.play_anim("jump_fall")
 
 	if player.is_grounded():
 		state_machine.transition_to("idle")

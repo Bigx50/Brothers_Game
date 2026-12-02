@@ -1,12 +1,14 @@
 class_name EnemyHurtState
 extends FighterState
-## Enemy hitstun recoil; releases any held attack token immediately.
+## Enemy hitstun recoil playing hurt_light and releasing any held attack token immediately.
 
 
 func enter(_payload: Dictionary = {}) -> void:
 	var enemy: EnemyFighter = fighter as EnemyFighter
 	enemy.release_attack_token()
+	enemy.set_telegraph(0.0)
 	enemy.current_pose = "hurt"
+	enemy.play_anim("hurt_light", true)
 
 
 func physics_update(delta: float) -> void:

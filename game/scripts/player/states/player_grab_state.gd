@@ -1,6 +1,6 @@
 class_name PlayerGrabState
 extends FighterState
-## Grapple hold and throw state (Phouma receives boosted grab range and throw damage).
+## Grapple hold and throw state playing grab_hold and grab_throw 12 FPS clips.
 
 const MAX_HOLD_SEC: float = 0.85
 
@@ -16,6 +16,7 @@ func enter(payload: Dictionary = {}) -> void:
 		return
 	fighter.current_pose = "attack"
 	fighter.facing = 1 if _target.global_position.x >= fighter.global_position.x else -1
+	fighter.play_anim("grab_hold", true)
 	_target.hitstun_timer = MAX_HOLD_SEC
 	if _target.state_machine != null:
 		_target.state_machine.transition_to("hurt")
@@ -52,6 +53,7 @@ func physics_update(delta: float) -> void:
 		or _hold_timer >= MAX_HOLD_SEC
 	)
 	if should_throw:
+		player.play_anim("grab_throw", true)
 		_execute_throw(player)
 		state_machine.transition_to("idle")
 

@@ -18,7 +18,7 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 
 
-func activate(attack: AttackData, facing: int, reach_mult: float = 1.0) -> void:
+func activate(attack: AttackData, _facing: int, reach_mult: float = 1.0) -> void:
 	current_attack = attack
 	_hit_instance_ids.clear()
 	active = true
@@ -28,7 +28,8 @@ func activate(attack: AttackData, facing: int, reach_mult: float = 1.0) -> void:
 			rect = RectangleShape2D.new()
 			_shape_node.shape = rect
 		rect.size = Vector2(attack.hitbox_size.x * reach_mult, attack.hitbox_size.y)
-		_shape_node.position = Vector2(attack.hitbox_offset.x * reach_mult * float(facing), attack.hitbox_offset.y)
+		# VisualPivot already flips scale.x = facing, so keep local offset positive-right
+		_shape_node.position = Vector2(attack.hitbox_offset.x * reach_mult, attack.hitbox_offset.y)
 		_shape_node.disabled = false
 	monitoring = true
 	_check_current_overlaps()
@@ -80,12 +81,33 @@ func try_hit_hurtbox(target_hurtbox: Hurtbox) -> bool:
 	return true
 
 
+func _try_hit_prop(area: Area2D) -> bool:
+	if not active or current_attack == null or owner_fighter == null or owner_fighter.team != "player":
+		return false
+	var prop: Node = area.get_parent()
+	if prop == null or not prop.has_method("receive_prop_hit"):
+		return false
+	if _hit_instance_ids.has(prop.get_instance_id()):
+		return false
+	var prop_2d: Node2D = prop as Node2D
+	if absf(owner_fighter.global_position.y - prop_2d.global_position.y) > current_attack.lane_tolerance + 10.0:
+		return false
+	_hit_instance_ids[prop.get_instance_id()] = true
+	prop.call("receive_prop_hit", owner_fighter, current_attack)
+	owner_fighter.spawn_hit_spark(prop_2d.global_position + Vector2(0.0, -48.0), false)
+	return true
+
+
 func _check_current_overlaps() -> void:
 	for area: Area2D in get_overlapping_areas():
 		if area is Hurtbox:
 			try_hit_hurtbox(area as Hurtbox)
+		else:
+			_try_hit_prop(area)
 
 
 func _on_area_entered(area: Area2D) -> void:
 	if area is Hurtbox:
 		try_hit_hurtbox(area as Hurtbox)
+	else:
+		_try_hit_prop(area)

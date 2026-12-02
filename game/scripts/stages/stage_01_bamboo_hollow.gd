@@ -1,18 +1,19 @@
 class_name Stage01BambooHollow
 extends Node2D
-## Stage 1: Bamboo Hollow controller managing 3 combat zones, 2-token AI, pickups, and Forest Troll boss.
+## Stage 1: Bamboo Hollow (4-Zone Hmong Highland Path) with WaveLock zones, 3 minions, props, and Forest Troll Boss.
 
-const PLAYER_SCENE: PackedScene = preload("res://scenes/entities/player_fighter.tscn")
-const ENEMY_SCENE: PackedScene = preload("res://scenes/entities/enemy_fighter.tscn")
-const TROLL_SCENE: PackedScene = preload("res://scenes/entities/forest_troll_boss.tscn")
-const PICKUP_SCENE: PackedScene = preload("res://scenes/entities/pickup_item.tscn")
-const ARCH_BANDIT: EnemyArchetypeResource = preload("res://data/enemies/bamboo_bandit.tres")
-const ARCH_STALKER: EnemyArchetypeResource = preload("res://data/enemies/shadow_stalker.tres")
+const BROTHER_SCENE: PackedScene = preload("res://characters/brother_base.tscn")
+const STALKER_SCENE: PackedScene = preload("res://enemies/bamboo_stalker.tscn")
+const BOAR_SCENE: PackedScene = preload("res://enemies/boar_bruiser.tscn")
+const IMP_SCENE: PackedScene = preload("res://enemies/sling_imp.tscn")
+const TROLL_SCENE: PackedScene = preload("res://enemies/bosses/forest_troll_boss.tscn")
+const KAWM_SCENE: PackedScene = preload("res://art/props/stage_01/prop_kawm_basket.tscn")
+const CRATE_SCENE: PackedScene = preload("res://art/props/stage_01/prop_wood_crate.tscn")
 
-const STAGE_WIDTH: float = 4200.0
+const STAGE_WIDTH: float = 5440.0
 const VIEWPORT_HALF_W: float = 960.0
-const LANE_MIN_Y: float = 610.0
-const LANE_MAX_Y: float = 945.0
+const LANE_MIN_Y: float = 620.0
+const LANE_MAX_Y: float = 955.0
 
 var player: PlayerFighter
 var elapsed_time: float = 0.0
@@ -27,9 +28,9 @@ var _stage_finished: bool = false
 var _active_wave_enemies: Array[EnemyFighter] = []
 var _zones: Array[Dictionary] = []
 
-@onready var playfield: Node2D = $Playfield
+@onready var y_sort_entities: Node2D = $YSortEntities
 @onready var token_manager: AttackTokenManager = $AttackTokenManager
-@onready var stage_camera: Camera2D = $StageCamera
+@onready var stage_camera: StageCamera = $StageCamera
 
 
 func _ready() -> void:
@@ -44,60 +45,80 @@ func _ready() -> void:
 func _setup_zones() -> void:
 	_zones = [
 		{
-			"trigger_x": 380.0,
+			"name": "Zone 1: Village Trail",
+			"trigger_x": 360.0,
 			"lock_min_x": 80.0,
-			"lock_max_x": 1680.0,
+			"lock_max_x": 1520.0,
 			"is_boss": false,
 			"spawns": [
-				{"arch": ARCH_BANDIT, "x": 1320.0, "y": 710.0},
-				{"arch": ARCH_BANDIT, "x": 1460.0, "y": 820.0},
-				{"arch": ARCH_BANDIT, "x": 1560.0, "y": 660.0},
+				{"scene": STALKER_SCENE, "x": 1220.0, "y": 720.0},
+				{"scene": STALKER_SCENE, "x": 1380.0, "y": 830.0},
+				{"scene": STALKER_SCENE, "x": 1440.0, "y": 670.0},
 			],
-			"pickups": [
-				{"type": "pipe", "x": 920.0, "y": 770.0},
+			"props": [
+				{"scene": KAWM_SCENE, "drop": "pipe", "x": 860.0, "y": 760.0},
 			],
 		},
 		{
-			"trigger_x": 1750.0,
-			"lock_min_x": 1350.0,
-			"lock_max_x": 2980.0,
+			"name": "Zone 2: Bamboo Bend",
+			"trigger_x": 1620.0,
+			"lock_min_x": 1380.0,
+			"lock_max_x": 2860.0,
 			"is_boss": false,
 			"spawns": [
-				{"arch": ARCH_BANDIT, "x": 2650.0, "y": 680.0},
-				{"arch": ARCH_STALKER, "x": 2820.0, "y": 760.0},
-				{"arch": ARCH_BANDIT, "x": 1420.0, "y": 840.0},
-				{"arch": ARCH_STALKER, "x": 2740.0, "y": 890.0},
-				{"arch": ARCH_BANDIT, "x": 2860.0, "y": 650.0},
+				{"scene": STALKER_SCENE, "x": 2520.0, "y": 690.0},
+				{"scene": BOAR_SCENE, "x": 2700.0, "y": 790.0},
+				{"scene": IMP_SCENE, "x": 2780.0, "y": 890.0},
+				{"scene": STALKER_SCENE, "x": 1460.0, "y": 850.0},
 			],
-			"pickups": [
-				{"type": "egg_roll", "x": 2180.0, "y": 720.0},
+			"props": [
+				{"scene": CRATE_SCENE, "drop": "egg_roll", "x": 2120.0, "y": 730.0},
 			],
 		},
 		{
-			"trigger_x": 3020.0,
-			"lock_min_x": 2580.0,
-			"lock_max_x": 4120.0,
+			"name": "Zone 3: Creek Bridge",
+			"trigger_x": 2980.0,
+			"lock_min_x": 2720.0,
+			"lock_max_x": 4200.0,
+			"is_boss": false,
+			"spawns": [
+				{"scene": STALKER_SCENE, "x": 3880.0, "y": 680.0},
+				{"scene": BOAR_SCENE, "x": 4020.0, "y": 780.0},
+				{"scene": BOAR_SCENE, "x": 2800.0, "y": 840.0},
+				{"scene": IMP_SCENE, "x": 4100.0, "y": 880.0},
+				{"scene": STALKER_SCENE, "x": 3950.0, "y": 740.0},
+			],
+			"props": [
+				{"scene": KAWM_SCENE, "drop": "egg_roll", "x": 3480.0, "y": 710.0},
+				{"scene": CRATE_SCENE, "drop": "pipe", "x": 3620.0, "y": 880.0},
+			],
+		},
+		{
+			"name": "Zone 4: Troll Clearing",
+			"trigger_x": 4280.0,
+			"lock_min_x": 3920.0,
+			"lock_max_x": 5360.0,
 			"is_boss": true,
 			"spawns": [
-				{"arch": ARCH_BANDIT, "x": 2680.0, "y": 690.0},
-				{"arch": ARCH_STALKER, "x": 3920.0, "y": 860.0},
+				{"scene": STALKER_SCENE, "x": 4040.0, "y": 700.0},
+				{"scene": IMP_SCENE, "x": 5240.0, "y": 870.0},
 			],
-			"pickups": [
-				{"type": "egg_roll", "x": 3340.0, "y": 890.0},
+			"props": [
+				{"scene": KAWM_SCENE, "drop": "egg_roll", "x": 4620.0, "y": 900.0},
 			],
 		},
 	]
 
 
 func _spawn_player() -> void:
-	player = PLAYER_SCENE.instantiate() as PlayerFighter
+	player = BROTHER_SCENE.instantiate() as PlayerFighter
 	player.character_id = GameManager.selected_character_id
 	player.global_position = Vector2(280.0, 770.0)
 	player.lane_min_y = LANE_MIN_Y
 	player.lane_max_y = LANE_MAX_Y
 	player.stage_min_x = 80.0
 	player.stage_max_x = STAGE_WIDTH - 80.0
-	playfield.add_child(player)
+	y_sort_entities.add_child(player)
 	stage_camera.global_position = Vector2(VIEWPORT_HALF_W, 540.0)
 
 
@@ -133,7 +154,6 @@ func _check_zone_progression() -> void:
 				_start_zone(next_idx)
 		return
 
-	# Check whether all enemies in the active locked zone are defeated
 	var remaining: Array[EnemyFighter] = []
 	for enemy: EnemyFighter in _active_wave_enemies:
 		if is_instance_valid(enemy) and not enemy.is_dead:
@@ -154,19 +174,20 @@ func _start_zone(zone_idx: int) -> void:
 	player.stage_max_x = _zone_max_x
 	CombatEventBus.go_arrow_toggled.emit(false)
 
-	var pickups: Array = zone["pickups"] as Array
-	for p_variant: Variant in pickups:
-		var p_def: Dictionary = p_variant as Dictionary
-		var item: PickupItem = PICKUP_SCENE.instantiate() as PickupItem
-		item.pickup_type = String(p_def["type"])
-		item.global_position = Vector2(float(p_def["x"]), float(p_def["y"]))
-		playfield.add_child(item)
+	var props: Array = zone["props"] as Array
+	for p_var: Variant in props:
+		var p_def: Dictionary = p_var as Dictionary
+		var prop_scene: PackedScene = p_def["scene"] as PackedScene
+		var prop: BreakableProp = prop_scene.instantiate() as BreakableProp
+		prop.drop_type = String(p_def["drop"])
+		prop.global_position = Vector2(float(p_def["x"]), float(p_def["y"]))
+		y_sort_entities.add_child(prop)
 
 	var spawns: Array = zone["spawns"] as Array
-	for s_variant: Variant in spawns:
-		var s_def: Dictionary = s_variant as Dictionary
-		var enemy: EnemyFighter = ENEMY_SCENE.instantiate() as EnemyFighter
-		enemy.archetype = s_def["arch"] as EnemyArchetypeResource
+	for s_var: Variant in spawns:
+		var s_def: Dictionary = s_var as Dictionary
+		var e_scene: PackedScene = s_def["scene"] as PackedScene
+		var enemy: EnemyFighter = e_scene.instantiate() as EnemyFighter
 		enemy.token_manager = token_manager
 		enemy.target_player = player
 		enemy.global_position = Vector2(float(s_def["x"]), float(s_def["y"]))
@@ -174,21 +195,21 @@ func _start_zone(zone_idx: int) -> void:
 		enemy.lane_max_y = LANE_MAX_Y
 		enemy.stage_min_x = _zone_min_x
 		enemy.stage_max_x = _zone_max_x
-		playfield.add_child(enemy)
+		y_sort_entities.add_child(enemy)
 		_active_wave_enemies.append(enemy)
 
 	if bool(zone["is_boss"]):
 		var boss: ForestTrollBoss = TROLL_SCENE.instantiate() as ForestTrollBoss
 		boss.token_manager = token_manager
 		boss.target_player = player
-		boss.global_position = Vector2(3820.0, 770.0)
+		boss.global_position = Vector2(4960.0, 770.0)
 		boss.lane_min_y = LANE_MIN_Y
 		boss.lane_max_y = LANE_MAX_Y
 		boss.stage_min_x = _zone_min_x
 		boss.stage_max_x = _zone_max_x
-		playfield.add_child(boss)
+		y_sort_entities.add_child(boss)
 		_active_wave_enemies.append(boss)
-		boss.play_intro_callout()
+		boss.start_boss_intro()
 
 
 func _complete_active_zone() -> void:
@@ -210,7 +231,6 @@ func _complete_active_zone() -> void:
 func _finish_stage() -> void:
 	_stage_finished = true
 	CombatEventBus.boss_hud_updated.emit(false, "", 0, 1)
-	CombatEventBus.callout_requested.emit("long", "long_troll_01", "laugh", true)
 	var health_bonus: int = player.current_hp * 15
 	var wave_bonus: int = waves_cleared * 500
 	var total_score: int = stage_score + health_bonus + wave_bonus
@@ -228,7 +248,7 @@ func _finish_stage() -> void:
 		"unlocked_second_special": bool(xp_result["unlocked_second_special"]),
 	}
 	CombatEventBus.stage_cleared.emit(summary)
-	var timer: SceneTreeTimer = get_tree().create_timer(2.0)
+	var timer: SceneTreeTimer = get_tree().create_timer(2.2)
 	timer.timeout.connect(func() -> void: GameManager.go_to_results(summary))
 
 

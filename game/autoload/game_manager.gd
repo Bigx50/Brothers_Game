@@ -4,7 +4,7 @@ extends Node
 const LINES_CSV_PATH: String = "res://text/lines.csv"
 const SCENE_TITLE: String = "res://scenes/ui/title_screen.tscn"
 const SCENE_SELECT: String = "res://scenes/ui/brother_select.tscn"
-const SCENE_STAGE_01: String = "res://scenes/stages/stage_01_bamboo_hollow.tscn"
+const SCENE_STAGE_01: String = "res://levels/stage_01_bamboo.tscn"
 const SCENE_RESULTS: String = "res://scenes/ui/stage_results.tscn"
 
 var selected_character_id: String = "long"

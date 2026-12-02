@@ -38,4 +38,4 @@ extends Resource
 
 
 func get_portrait_path(mood: String) -> String:
-	return "res://assets/portraits/%s_%s.png" % [character_id, mood]
+	return "res://art/portraits/%s/%s.png" % [character_id, mood]

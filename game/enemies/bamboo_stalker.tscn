@@ -1,0 +1,102 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_fighter.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://data/enemies/bamboo_stalker.tres" id="2_arch"]
+[ext_resource type="Texture2D" path="res://art/shared/ground_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" path="res://art/enemies/bamboo_stalker/bamboo_stalker_sheet.png" id="4_sheet"]
+[ext_resource type="AnimationLibrary" path="res://enemies/anim_libs/bamboo_stalker_anims.tres" id="5_anim"]
+[ext_resource type="Script" path="res://scripts/combat/hitbox.gd" id="6_hitbox"]
+[ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="7_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/expression_controller.gd" id="8_expr"]
+[ext_resource type="Script" path="res://scripts/combat/state_machine.gd" id="9_fsm"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_idle_state.gd" id="10_idle"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_approach_state.gd" id="11_app"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_flank_state.gd" id="12_flank"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_attack_state.gd" id="13_atk"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_hurt_state.gd" id="14_hurt"]
+[ext_resource type="Script" path="res://scripts/enemies/states/enemy_knockdown_state.gd" id="15_kd"]
+
+[sub_resource type="CapsuleShape2D" id="body_shape"]
+radius = 20.0
+height = 44.0
+
+[sub_resource type="RectangleShape2D" id="hitbox_shape"]
+size = Vector2(118, 54)
+
+[sub_resource type="RectangleShape2D" id="hurtbox_shape"]
+size = Vector2(72, 150)
+
+[node name="BambooStalker" type="CharacterBody2D"]
+script = ExtResource("1_enemy")
+actor_id = "bamboo_stalker"
+archetype = ExtResource("2_arch")
+
+[node name="GroundShadow" type="Sprite2D" parent="."]
+texture = ExtResource("3_shadow")
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="BodySprite" type="Sprite2D" parent="VisualPivot"]
+position = Vector2(0, -134)
+texture = ExtResource("4_sheet")
+hframes = 8
+vframes = 7
+
+[node name="WeaponSocket" type="Node2D" parent="VisualPivot"]
+visible = false
+
+[node name="HitboxPivot" type="Node2D" parent="VisualPivot"]
+
+[node name="Hitbox" type="Area2D" parent="VisualPivot/HitboxPivot"]
+monitoring = false
+monitorable = false
+script = ExtResource("6_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/HitboxPivot/Hitbox"]
+position = Vector2(78, -96)
+shape = SubResource("hitbox_shape")
+disabled = true
+
+[node name="Hurtbox" type="Area2D" parent="VisualPivot"]
+monitoring = false
+script = ExtResource("7_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/Hurtbox"]
+position = Vector2(0, -104)
+shape = SubResource("hurtbox_shape")
+
+[node name="VfxSocket" type="Marker2D" parent="VisualPivot"]
+position = Vector2(56, -104)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+shape = SubResource("body_shape")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": ExtResource("5_anim")
+}
+
+[node name="ExpressionController" type="Node" parent="."]
+script = ExtResource("8_expr")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("9_fsm")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("10_idle")
+
+[node name="Approach" type="Node" parent="StateMachine"]
+script = ExtResource("11_app")
+
+[node name="Flank" type="Node" parent="StateMachine"]
+script = ExtResource("12_flank")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("13_atk")
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("14_hurt")
+
+[node name="Knockdown" type="Node" parent="StateMachine"]
+script = ExtResource("15_kd")

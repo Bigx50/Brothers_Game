@@ -28,9 +28,7 @@ var _portrait_cache: Dictionary = {}
 @onready var boss_hp_bar: ProgressBar = $Root/BossPanel/VBox/BossHpBar
 
 @onready var banner_label: Label = $Root/BannerLabel
-@onready var cutin_panel: PanelContainer = $Root/CutinPanel
-@onready var cutin_portrait: TextureRect = $Root/CutinPanel/HBox/CutinPortrait
-@onready var cutin_label: Label = $Root/CutinPanel/HBox/CutinLabel
+@onready var special_cutin: SpecialCutinBanner = $Root/SpecialCutin
 
 @onready var callout_panel: PanelContainer = $Root/CalloutPanel
 @onready var callout_portrait: TextureRect = $Root/CalloutPanel/HBox/CalloutPortrait
@@ -50,7 +48,8 @@ func _ready() -> void:
 	_connect_signals()
 	boss_panel.visible = false
 	banner_label.visible = false
-	cutin_panel.visible = false
+	if special_cutin != null:
+		special_cutin.visible = false
 	callout_panel.visible = false
 	combo_label.visible = false
 	go_label.visible = false
@@ -100,10 +99,6 @@ func _process(delta: float) -> void:
 		_callout_timer -= delta
 		if _callout_timer <= 0.0:
 			callout_panel.visible = false
-	if _cutin_timer > 0.0:
-		_cutin_timer -= delta
-		if _cutin_timer <= 0.0:
-			cutin_panel.visible = false
 	if _go_visible:
 		_go_blink_time += delta
 		go_label.visible = fmod(_go_blink_time, 0.8) < 0.5
@@ -113,10 +108,12 @@ func _load_portrait(speaker_id: String, mood: String) -> Texture2D:
 	var key: String = "%s_%s" % [speaker_id, mood]
 	if _portrait_cache.has(key):
 		return _portrait_cache[key] as Texture2D
-	var path: String = "res://assets/portraits/%s.png" % key
-	if not ResourceLoader.exists(path):
+	var primary_path: String = "res://art/portraits/%s/%s.png" % [speaker_id, mood]
+	var fallback_path: String = "res://assets/portraits/%s.png" % key
+	var chosen: String = primary_path if ResourceLoader.exists(primary_path) else fallback_path
+	if not ResourceLoader.exists(chosen):
 		return null
-	var tex: Texture2D = load(path) as Texture2D
+	var tex: Texture2D = load(chosen) as Texture2D
 	_portrait_cache[key] = tex
 	return tex
 
@@ -169,10 +166,8 @@ func _on_callout_requested(speaker_id: String, line_id: String, mood: String, is
 
 
 func _on_special_cutin_requested(character_id: String, line_id: String) -> void:
-	cutin_portrait.texture = _load_portrait(character_id, "grit")
-	cutin_label.text = tr(line_id)
-	cutin_panel.visible = true
-	_cutin_timer = 1.25
+	if special_cutin != null:
+		special_cutin.show_cutin(character_id, line_id)
 
 
 func _on_wave_banner_requested(line_id: String) -> void:

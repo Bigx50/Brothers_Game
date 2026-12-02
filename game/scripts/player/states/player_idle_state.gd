@@ -1,11 +1,12 @@
 class_name PlayerIdleState
 extends FighterState
-## Standing state awaiting movement, jump, combo attack, grab, or special input.
+## Standing state playing 12 FPS idle clip while awaiting player input.
 
 
 func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "idle"
 	fighter.velocity = Vector2.ZERO
+	fighter.play_anim("idle")
 
 
 func physics_update(_delta: float) -> void:

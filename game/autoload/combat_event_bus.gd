@@ -11,3 +11,4 @@ signal boss_hud_updated(visible_state: bool, name_line_id: String, hp: int, max_
 signal stage_cleared(summary: Dictionary)
 signal player_defeated()
 signal enemy_defeated(xp_reward: int, score_reward: int)
+signal screen_shake_requested(intensity_px: float, duration_sec: float)

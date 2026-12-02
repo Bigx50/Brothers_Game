@@ -1,0 +1,41 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/special_cutin.gd" id="1_cutin"]
+
+[node name="SpecialCutin" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_cutin")
+
+[node name="Band" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HBox" type="HBoxContainer" parent="Band"]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="Portrait" type="TextureRect" parent="Band/HBox"]
+custom_minimum_size = Vector2(144, 144)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CalloutLabel" type="Label" parent="Band/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.118, 0.098, 0.094, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+vertical_alignment = 1

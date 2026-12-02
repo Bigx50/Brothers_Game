@@ -1,12 +1,14 @@
 class_name EnemyFlankState
 extends FighterState
-## Non-token enemies circle and flank around the player to maintain tension without stunlock.
+## Non-token enemies circle and flank around the player playing walk/hop_move/walk_stomp.
 
 var _repoll_timer: float = 0.0
 
 
 func enter(_payload: Dictionary = {}) -> void:
+	var enemy: EnemyFighter = fighter as EnemyFighter
 	fighter.current_pose = "move"
+	fighter.play_anim(enemy.get_walk_clip_name())
 	_repoll_timer = 0.35
 
 
@@ -24,7 +26,7 @@ func physics_update(delta: float) -> void:
 			state_machine.transition_to("approach")
 			return
 
-	var flank_dist: float = enemy.archetype.flank_distance if enemy.archetype != null else 185.0
+	var flank_dist: float = enemy.archetype.flank_distance if enemy.archetype != null else 190.0
 	var offset: Vector2 = Vector2(flank_dist, 0.0)
 	if enemy.token_manager != null:
 		offset = enemy.token_manager.get_flank_slot_offset(enemy, enemy.target_player, flank_dist)
@@ -34,10 +36,12 @@ func physics_update(delta: float) -> void:
 	var delta_vec: Vector2 = goal - enemy.global_position
 	if delta_vec.length() <= 14.0:
 		enemy.current_pose = "idle"
+		enemy.play_anim("idle")
 		enemy.apply_ground_velocity(Vector2.ZERO)
 		return
 
 	enemy.current_pose = "move"
+	enemy.play_anim(enemy.get_walk_clip_name())
 	var dir: Vector2 = delta_vec.normalized()
 	var speed: float = enemy.move_speed * 0.85
 	enemy.apply_ground_velocity(Vector2(dir.x * speed, dir.y * speed * FighterBase.Y_SPEED_RATIO))

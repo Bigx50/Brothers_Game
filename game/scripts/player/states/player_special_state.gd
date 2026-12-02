@@ -1,6 +1,6 @@
 class_name PlayerSpecialState
 extends FighterState
-## Signature special move state (Lv 1 Special 1 or Lv 5 unlocked Special 2) with brief invulnerability.
+## Signature special move state driving special_1 / special_2 clips and special_cutin.tscn banner.
 
 var _attack: AttackData
 var _elapsed: float = 0.0
@@ -10,13 +10,16 @@ var _hitbox_on: bool = false
 func enter(payload: Dictionary = {}) -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
 	_attack = payload.get("attack", null) as AttackData
+	var slot_index: int = int(payload.get("slot_index", 1))
 	if _attack == null:
 		state_machine.transition_to("idle")
 		return
 	_elapsed = 0.0
 	_hitbox_on = false
 	player.current_pose = "special"
-	player.invuln_timer = maxf(player.invuln_timer, _attack.windup_sec + _attack.active_sec + 0.08)
+	player.invuln_timer = maxf(player.invuln_timer, _attack.windup_sec + _attack.active_sec + 0.12)
+	player.play_anim("special_%d" % clampi(slot_index, 1, 2), true)
+	CombatEventBus.screen_shake_requested.emit(6.0, 0.18)
 	if not _attack.callout_id.is_empty():
 		CombatEventBus.special_cutin_requested.emit(player.character_id, _attack.callout_id)
 

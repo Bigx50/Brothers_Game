@@ -1,6 +1,6 @@
 class_name PlayerFighter
 extends FighterBase
-## Playable brother controller integrating ProgressionManager stats, combos, specials, and pickups.
+## Playable brother controller integrating ProgressionManager, AnimationPlayer, and ExpressionController.
 
 @export var player_slot: int = 1
 @export var character_id: String = "long"
@@ -14,7 +14,6 @@ var combo_taunt_triggered: bool = false
 var low_hp_callout_sent: bool = false
 var grabbed_target: FighterBase
 var current_mood: String = "neutral"
-var mood_timer: float = 0.0
 
 const COMBO_DECAY_SEC: float = 2.4
 
@@ -23,6 +22,8 @@ func _ready() -> void:
 	team = "player"
 	super._ready()
 	add_to_group("players")
+	if expression_ctrl != null:
+		expression_ctrl.mood_changed.connect(_on_mood_changed)
 	apply_character(character_id)
 	if state_machine != null:
 		state_machine.setup(self)
@@ -39,12 +40,10 @@ func apply_character(next_id: String) -> void:
 	jump_velocity = stats_resource.base_jump_velocity
 	special_meter = 40.0
 
-	if visual != null:
-		visual.style_id = character_id
-		visual.primary_color = stats_resource.primary_color
-		visual.accent_color = stats_resource.accent_color
-		visual.secondary_color = stats_resource.secondary_color
-		visual_pivot.scale = stats_resource.body_scale
+	load_actor_visuals(character_id)
+	if player_ring != null:
+		player_ring.modulate = stats_resource.primary_color
+		player_ring.visible = true
 
 	_emit_hud_update()
 
@@ -56,11 +55,6 @@ func _physics_process(delta: float) -> void:
 			combo_count = 0
 			combo_taunt_triggered = false
 			CombatEventBus.combo_updated.emit(0)
-	if mood_timer > 0.0:
-		mood_timer -= delta
-		if mood_timer <= 0.0:
-			current_mood = "neutral"
-			_emit_hud_update()
 	super._physics_process(delta)
 
 
@@ -97,7 +91,7 @@ func try_start_special(slot_index: int) -> bool:
 	special_meter = maxf(0.0, special_meter - atk.meter_cost)
 	set_mood("grit", 1.1)
 	_emit_hud_update()
-	state_machine.transition_to("special", {"attack": atk})
+	state_machine.transition_to("special", {"attack": atk, "slot_index": slot_index})
 	return true
 
 
@@ -111,7 +105,7 @@ func try_start_grab() -> bool:
 
 
 func find_grabbable_enemy() -> FighterBase:
-	var reach: float = 84.0 + (stats_resource.grab_range_bonus if stats_resource != null else 0.0)
+	var reach: float = 92.0 + (stats_resource.grab_range_bonus if stats_resource != null else 0.0)
 	var best: FighterBase = null
 	var best_dist: float = INF
 	for node: Node in get_tree().get_nodes_in_group("enemies"):
@@ -195,7 +189,13 @@ func celebrate_wave_clear() -> void:
 
 func set_mood(mood: String, duration: float) -> void:
 	current_mood = mood
-	mood_timer = duration
+	if expression_ctrl != null:
+		expression_ctrl.set_mood(mood, duration)
+	_emit_hud_update()
+
+
+func _on_mood_changed(new_mood: String) -> void:
+	current_mood = new_mood
 	_emit_hud_update()
 
 

@@ -1,0 +1,181 @@
+{
+  "fps": 12,
+  "actors": {
+    "long": {
+      "category": "brother",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/characters/long/long_sheet.png",
+      "anim_lib_path": "res://characters/anim_libs/long_anims.tres",
+      "columns": 12,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "jump_rise": {"row": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "jump_fall": {"row": 2, "start_col": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "attack_1": {"row": 3, "frames": 5, "loop": false, "hitbox_frames": [1, 2]},
+        "attack_2": {"row": 4, "frames": 5, "loop": false, "hitbox_frames": [1, 2]},
+        "attack_3": {"row": 5, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_4": {"row": 6, "frames": 9, "loop": false, "hitbox_frames": [3, 4], "heavy": true},
+        "air_attack": {"row": 7, "frames": 4, "loop": false, "hitbox_frames": [1, 2]},
+        "pipe_attack": {"row": 8, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "special_1": {"row": 9, "frames": 10, "loop": false, "hitbox_frames": [2, 3, 4, 5, 6], "heavy": true},
+        "special_2": {"row": 10, "frames": 10, "loop": false, "hitbox_frames": [2, 3, 4, 5, 6, 7], "heavy": true},
+        "grab_hold": {"row": 11, "frames": 2, "loop": true, "hitbox_frames": []},
+        "grab_throw": {"row": 11, "start_col": 2, "frames": 5, "loop": false, "hitbox_frames": [2, 3]},
+        "hurt_light": {"row": 12, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 13, "frames": 3, "loop": false, "hitbox_frames": []},
+        "knockdown_ground": {"row": 13, "start_col": 3, "frames": 2, "loop": false, "hitbox_frames": [], "dust_frames": [0]},
+        "getup": {"row": 13, "start_col": 5, "frames": 3, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "pachai": {
+      "category": "brother",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/characters/pachai/pachai_sheet.png",
+      "anim_lib_path": "res://characters/anim_libs/pachai_anims.tres",
+      "columns": 12,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "jump_rise": {"row": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "jump_fall": {"row": 2, "start_col": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "attack_1": {"row": 3, "frames": 5, "loop": false, "hitbox_frames": [1, 2]},
+        "attack_2": {"row": 4, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_3": {"row": 5, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_4": {"row": 6, "frames": 9, "loop": false, "hitbox_frames": [3, 4], "heavy": true},
+        "air_attack": {"row": 7, "frames": 4, "loop": false, "hitbox_frames": [1, 2]},
+        "pipe_attack": {"row": 8, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "special_1": {"row": 9, "frames": 10, "loop": false, "hitbox_frames": [2, 3, 4, 5], "heavy": true},
+        "special_2": {"row": 10, "frames": 10, "loop": false, "hitbox_frames": [2, 3, 4, 5, 6], "heavy": true},
+        "grab_hold": {"row": 11, "frames": 2, "loop": true, "hitbox_frames": []},
+        "grab_throw": {"row": 11, "start_col": 2, "frames": 5, "loop": false, "hitbox_frames": [2, 3]},
+        "hurt_light": {"row": 12, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 13, "frames": 3, "loop": false, "hitbox_frames": []},
+        "knockdown_ground": {"row": 13, "start_col": 3, "frames": 2, "loop": false, "hitbox_frames": [], "dust_frames": [0]},
+        "getup": {"row": 13, "start_col": 5, "frames": 3, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "anong": {
+      "category": "brother",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/characters/anong/anong_sheet.png",
+      "anim_lib_path": "res://characters/anim_libs/anong_anims.tres",
+      "columns": 12,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "jump_rise": {"row": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "jump_fall": {"row": 2, "start_col": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "attack_1": {"row": 3, "frames": 5, "loop": false, "hitbox_frames": [1, 2]},
+        "attack_2": {"row": 4, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_3": {"row": 5, "frames": 7, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_4": {"row": 6, "frames": 9, "loop": false, "hitbox_frames": [3, 4], "heavy": true},
+        "air_attack": {"row": 7, "frames": 4, "loop": false, "hitbox_frames": [1, 2]},
+        "pipe_attack": {"row": 8, "frames": 7, "loop": false, "hitbox_frames": [2, 3, 4]},
+        "special_1": {"row": 9, "frames": 10, "loop": false, "hitbox_frames": [3, 4, 5], "heavy": true},
+        "special_2": {"row": 10, "frames": 10, "loop": false, "hitbox_frames": [3, 4, 5, 6], "heavy": true},
+        "grab_hold": {"row": 11, "frames": 2, "loop": true, "hitbox_frames": []},
+        "grab_throw": {"row": 11, "start_col": 2, "frames": 5, "loop": false, "hitbox_frames": [2, 3]},
+        "hurt_light": {"row": 12, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 13, "frames": 3, "loop": false, "hitbox_frames": []},
+        "knockdown_ground": {"row": 13, "start_col": 3, "frames": 2, "loop": false, "hitbox_frames": [], "dust_frames": [0]},
+        "getup": {"row": 13, "start_col": 5, "frames": 3, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "phouma": {
+      "category": "brother",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/characters/phouma/phouma_sheet.png",
+      "anim_lib_path": "res://characters/anim_libs/phouma_anims.tres",
+      "columns": 12,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "jump_rise": {"row": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "jump_fall": {"row": 2, "start_col": 2, "frames": 2, "loop": false, "hitbox_frames": []},
+        "attack_1": {"row": 3, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_2": {"row": 4, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "attack_3": {"row": 5, "frames": 7, "loop": false, "hitbox_frames": [3, 4]},
+        "attack_4": {"row": 6, "frames": 10, "loop": false, "hitbox_frames": [4, 5], "heavy": true},
+        "air_attack": {"row": 7, "frames": 4, "loop": false, "hitbox_frames": [1, 2]},
+        "pipe_attack": {"row": 8, "frames": 6, "loop": false, "hitbox_frames": [2, 3]},
+        "special_1": {"row": 9, "frames": 10, "loop": false, "hitbox_frames": [4, 5, 6], "heavy": true, "ground_crack_frame": 4},
+        "special_2": {"row": 10, "frames": 10, "loop": false, "hitbox_frames": [4, 5, 6], "heavy": true, "ground_crack_frame": 4},
+        "grab_hold": {"row": 11, "frames": 2, "loop": true, "hitbox_frames": []},
+        "grab_throw": {"row": 11, "start_col": 2, "frames": 6, "loop": false, "hitbox_frames": [3, 4], "heavy": true},
+        "hurt_light": {"row": 12, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 13, "frames": 3, "loop": false, "hitbox_frames": []},
+        "knockdown_ground": {"row": 13, "start_col": 3, "frames": 2, "loop": false, "hitbox_frames": [], "dust_frames": [0]},
+        "getup": {"row": 13, "start_col": 5, "frames": 4, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "bamboo_stalker": {
+      "category": "minion",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/enemies/bamboo_stalker/bamboo_stalker_sheet.png",
+      "anim_lib_path": "res://enemies/anim_libs/bamboo_stalker_anims.tres",
+      "columns": 8,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": []},
+        "attack_staff_poke": {"row": 2, "frames": 5, "loop": false, "hitbox_frames": [2, 3], "telegraph_frames": [0, 1]},
+        "hurt_light": {"row": 3, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 4, "frames": 3, "loop": false, "hitbox_frames": []},
+        "getup": {"row": 5, "frames": 4, "loop": false, "hitbox_frames": []},
+        "defeat_poof": {"row": 6, "frames": 4, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "boar_bruiser": {
+      "category": "minion",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/enemies/boar_bruiser/boar_bruiser_sheet.png",
+      "anim_lib_path": "res://enemies/anim_libs/boar_bruiser_anims.tres",
+      "columns": 8,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk": {"row": 1, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "attack_shoulder_charge": {"row": 2, "frames": 7, "loop": false, "hitbox_frames": [3, 4], "telegraph_frames": [0, 1, 2], "heavy": true},
+        "attack_haymaker": {"row": 3, "frames": 6, "loop": false, "hitbox_frames": [3, 4], "telegraph_frames": [0, 1, 2]},
+        "hurt_light": {"row": 4, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 5, "frames": 3, "loop": false, "hitbox_frames": []},
+        "getup": {"row": 6, "frames": 5, "loop": false, "hitbox_frames": []},
+        "defeat_poof": {"row": 7, "frames": 4, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "sling_imp": {
+      "category": "minion",
+      "cell_size": [320, 320],
+      "sheet_path": "res://art/enemies/sling_imp/sling_imp_sheet.png",
+      "anim_lib_path": "res://enemies/anim_libs/sling_imp_anims.tres",
+      "columns": 8,
+      "clips": {
+        "idle": {"row": 0, "frames": 4, "loop": true, "hitbox_frames": []},
+        "hop_move": {"row": 1, "frames": 4, "loop": true, "hitbox_frames": [], "dust_frames": [0]},
+        "attack_sling_shot": {"row": 2, "frames": 6, "loop": false, "hitbox_frames": [], "telegraph_frames": [0, 1, 2], "fire_frame": 3},
+        "hurt_light": {"row": 3, "frames": 2, "loop": false, "hitbox_frames": []},
+        "knockdown_air": {"row": 4, "frames": 3, "loop": false, "hitbox_frames": []},
+        "defeat_poof": {"row": 5, "frames": 4, "loop": false, "hitbox_frames": []}
+      }
+    },
+    "forest_troll": {
+      "category": "boss",
+      "cell_size": [560, 560],
+      "sheet_path": "res://art/bosses/forest_troll/forest_troll_sheet.png",
+      "anim_lib_path": "res://enemies/bosses/forest_troll_anims.tres",
+      "columns": 10,
+      "clips": {
+        "intro_drop": {"row": 0, "frames": 8, "loop": false, "hitbox_frames": [], "ground_crack_frame": 4},
+        "idle": {"row": 1, "frames": 4, "loop": true, "hitbox_frames": []},
+        "walk_stomp": {"row": 2, "frames": 6, "loop": true, "hitbox_frames": [], "dust_frames": [1, 4]},
+        "attack_club_slam": {"row": 3, "frames": 9, "loop": false, "hitbox_frames": [4, 5], "telegraph_frames": [0, 1, 2, 3], "ground_crack_frame": 4, "heavy": true},
+        "attack_club_sweep": {"row": 4, "frames": 7, "loop": false, "hitbox_frames": [3, 4], "telegraph_frames": [0, 1, 2], "heavy": true},
+        "attack_bull_charge": {"row": 5, "frames": 10, "loop": false, "hitbox_frames": [4, 5, 6, 7], "telegraph_frames": [0, 1, 2, 3], "heavy": true},
+        "state_dizzy": {"row": 6, "frames": 4, "loop": true, "hitbox_frames": []},
+        "enrage_half_hp": {"row": 7, "frames": 7, "loop": false, "hitbox_frames": []},
+        "hurt_armor": {"row": 8, "frames": 2, "loop": false, "hitbox_frames": []},
+        "hurt_stagger": {"row": 8, "start_col": 2, "frames": 3, "loop": false, "hitbox_frames": []},
+        "defeat_collapse": {"row": 9, "frames": 10, "loop": false, "hitbox_frames": [], "dust_frames": [5]}
+      }
+    }
+  }
+}

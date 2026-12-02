@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickups/pickup_item.gd" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://art/shared/ground_shadow.png" id="2_shadow"]
+[ext_resource type="Texture2D" path="res://art/shared/metal_pipe.png" id="3_pipe"]
+
+[node name="ItemMetalPipe" type="Node2D"]
+script = ExtResource("1_pickup")
+pickup_type = "pipe"
+
+[node name="GroundShadow" type="Sprite2D" parent="."]
+scale = Vector2(0.65, 0.5)
+texture = ExtResource("2_shadow")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture = ExtResource("3_pipe")

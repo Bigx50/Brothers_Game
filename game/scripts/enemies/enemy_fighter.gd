@@ -1,6 +1,8 @@
 class_name EnemyFighter
 extends FighterBase
-## Stage enemy controller driven by EnemyArchetypeResource and AttackTokenManager.
+## Stage enemy controller driven by EnemyArchetypeResource, AnimationPlayer, and AttackTokenManager.
+
+const PROJ_STONE_SCENE: PackedScene = preload("res://enemies/proj_forest_stone.tscn")
 
 @export var archetype: EnemyArchetypeResource
 
@@ -8,6 +10,7 @@ var token_manager: AttackTokenManager
 var target_player: PlayerFighter
 var attack_cooldown_timer: float = 0.0
 var _reward_emitted: bool = false
+var _alt_attack_toggle: bool = false
 
 
 func _ready() -> void:
@@ -29,14 +32,10 @@ func apply_archetype(next_arch: EnemyArchetypeResource) -> void:
 	max_hp = archetype.max_hp
 	current_hp = max_hp
 	move_speed = archetype.move_speed
-	if visual != null:
-		visual.style_id = archetype.archetype_id
-		visual.primary_color = archetype.primary_color
-		visual.accent_color = archetype.accent_color
-		visual.secondary_color = archetype.primary_color.darkened(0.35)
-		visual_pivot.scale = archetype.body_scale
-	if shadow_node != null:
-		shadow_node.scale = Vector2(archetype.body_scale.x, archetype.body_scale.x)
+	var mapped_id: String = archetype.archetype_id
+	if mapped_id == "bamboo_bandit" or mapped_id == "shadow_stalker":
+		mapped_id = "bamboo_stalker"
+	load_actor_visuals(mapped_id)
 
 
 func _physics_process(delta: float) -> void:
@@ -49,6 +48,26 @@ func _physics_process(delta: float) -> void:
 
 func is_grabbable() -> bool:
 	return archetype == null or not archetype.is_boss
+
+
+func is_ranged_minion() -> bool:
+	return actor_id == "sling_imp"
+
+
+func get_walk_clip_name() -> String:
+	if actor_id == "sling_imp":
+		return "hop_move"
+	if actor_id == "forest_troll":
+		return "walk_stomp"
+	return "walk"
+
+
+func fire_sling_projectile(attack: AttackData) -> void:
+	if get_parent() == null:
+		return
+	var proj: ForestStoneProjectile = PROJ_STONE_SCENE.instantiate() as ForestStoneProjectile
+	get_parent().add_child(proj)
+	proj.setup(self, facing, attack)
 
 
 func request_attack_token() -> bool:
@@ -67,6 +86,9 @@ func release_attack_token() -> void:
 func choose_next_attack() -> AttackData:
 	if archetype == null:
 		return null
+	if archetype.secondary_attack != null:
+		_alt_attack_toggle = not _alt_attack_toggle
+		return archetype.secondary_attack if _alt_attack_toggle else archetype.primary_attack
 	return archetype.primary_attack
 
 
@@ -78,8 +100,7 @@ func face_target() -> void:
 
 func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage: int) -> void:
 	hitbox.deactivate()
-	if visual != null:
-		visual.telegraph_ratio = 0.0
+	set_telegraph(0.0)
 	release_attack_token()
 
 	if current_hp <= 0:

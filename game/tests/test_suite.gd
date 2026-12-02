@@ -246,7 +246,7 @@ func _test_all_scenes_load() -> void:
 	var scene_paths: Array[String] = [
 		"res://scenes/ui/title_screen.tscn",
 		"res://scenes/ui/brother_select.tscn",
-		"res://scenes/stages/stage_01_bamboo_hollow.tscn",
+		"res://levels/stage_01_bamboo.tscn",
 		"res://scenes/ui/stage_results.tscn",
 	]
 	for path: String in scene_paths:
@@ -256,8 +256,8 @@ func _test_all_scenes_load() -> void:
 			var inst: Node = packed.instantiate()
 			get_tree().root.add_child(inst)
 			await get_tree().process_frame
-			if path.ends_with("stage_01_bamboo_hollow.tscn"):
-				var pf: Node2D = inst.get_node("Playfield") as Node2D
-				_assert_true(pf != null and pf.y_sort_enabled, "Stage 1 Playfield has y_sort_enabled = true")
+			if path.ends_with("stage_01_bamboo.tscn"):
+				var pf: Node2D = inst.get_node("YSortEntities") as Node2D
+				_assert_true(pf != null and pf.y_sort_enabled, "Stage 1 YSortEntities has y_sort_enabled = true")
 			inst.queue_free()
 			await get_tree().process_frame

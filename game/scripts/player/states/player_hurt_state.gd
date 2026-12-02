@@ -1,10 +1,11 @@
 class_name PlayerHurtState
 extends FighterState
-## Brief hitstun recoil state with decaying horizontal knockback.
+## Brief hitstun recoil playing hurt_light 12 FPS clip.
 
 
 func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "hurt"
+	fighter.play_anim("hurt_light", true)
 
 
 func physics_update(delta: float) -> void:
