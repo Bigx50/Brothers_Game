@@ -6,7 +6,7 @@
 - **Scope:** Level 1 (**Bamboo Hollow**) — Playable Character Models & Animations, Level 1 Minion Models & Animations, Forest Troll Boss Animations, and Traditional Hmong Southeast Asian Highland (Laos & Thailand) Stage Art.
 - **Target Engine:** Godot 4.x (GDScript, strict typing, Forward+ or Compatibility 2D renderer).
 - **Viewport & Scale:** `1920x1080` base resolution (`canvas_items` stretch, `expand` aspect). Standard character render height on screen: `220px–260px` (Phouma wider/stockier; Forest Troll Boss `~460px` tall).
-- **Art Style Contract:** Bold Saturday-morning cartoon / arcade brawler aesthetic matching `docs/art_refs/` (`Anong.jpg`, `Long.jpg`, `PaChai.jpg`, `Phouma.jpg`):
+- **Art Style Contract:** Bold Saturday-morning cartoon / arcade brawler aesthetic matching `docs/art_refs/` (`Anong.png`, `Long.png`, `PaChai.png`, `Phouma.png`):
   - Clean cel-shaded shapes with 2-tone shadows + crisp warm rim light.
   - Uniform dark charcoal-brown comic ink outlines (`#1E1918`, 3px at export scale — never pure `#000000` inside environments).
   - Stepped 12 FPS arcade animation cadence (snappy poses, clear anticipation, comic smear frames on fast strikes, zero floaty linear tweening on attacks).
@@ -97,7 +97,7 @@ Establish the shared visual tooling and placeholder-to-final sprite pipeline so 
 - [x] Create `game/art/animation_manifest.json` and `game/combat/anim_clip_spec.gd` defining required clips, frame dimensions, FPS, and hitbox frame windows for players, minions, and the Forest Troll boss.
 - [x] Write `game/shaders/character_outline_flash.gdshader` combining a crisp 2.5px comic ink outline, an optional boss/enemy telegraph red rim pulse (`telegraph_amount`), and an impact white flash (`flash_amount`).
 - [x] Write `game/shaders/bamboo_sway.gdshader` for subtle vertex wind-sway on Stage 1 bamboo stalks, ferns, and village cloth banners.
-- [x] Crop and export the 4 HUD expression portrait sets (`neutral`, `grit`, `hurt`, `laugh`) directly from `docs/art_refs/{Anong,Long,PaChai,Phouma}.jpg` into `game/art/portraits/<brother>/` (256x256 transparent PNGs).
+- [x] Crop and export the 4 HUD expression portrait sets (`neutral`, `grit`, `hurt`, `laugh`) directly from `docs/art_refs/{Anong,Long,PaChai,Phouma}.png` into `game/art/portraits/<brother>/` (256x256 transparent PNGs).
 - [x] Build `game/vfx/hit_spark.tscn`, `game/vfx/dust_puff.tscn`, `game/vfx/ground_crack.tscn`, and `game/vfx/telegraph_ring.tscn` with bold comic-style shapes matching the cartoon line weight.
 
 ### Phase 2: Playable Brothers Sprite Sheets, Animations & Special Cut-In

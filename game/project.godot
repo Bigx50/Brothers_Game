@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
+AudioManager="*res://autoload/audio_manager.gd"
 CombatEventBus="*res://autoload/combat_event_bus.gd"
 ProgressionManager="*res://autoload/progression_manager.gd"
 GameManager="*res://autoload/game_manager.gd"

@@ -23,6 +23,7 @@ func physics_update(delta: float) -> void:
 		_landed_impact = true
 		fighter.trigger_squash(Vector2(1.24, 0.78))
 		fighter._anim_spawn_ground_crack()
+		AudioManager.play_sfx("boss_roar")
 		CombatEventBus.screen_shake_requested.emit(12.0, 0.28)
 		var boss: ForestTrollBoss = fighter as ForestTrollBoss
 		boss.play_intro_callout()

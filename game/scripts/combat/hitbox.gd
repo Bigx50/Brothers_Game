@@ -37,11 +37,11 @@ func activate(attack: AttackData, _facing: int, reach_mult: float = 1.0) -> void
 
 func deactivate() -> void:
 	active = false
-	monitoring = false
 	current_attack = null
 	_hit_instance_ids.clear()
+	set_deferred(&"monitoring", false)
 	if _shape_node != null:
-		_shape_node.disabled = true
+		_shape_node.set_deferred(&"disabled", true)
 
 
 func can_hit_hurtbox(target_hurtbox: Hurtbox) -> bool:

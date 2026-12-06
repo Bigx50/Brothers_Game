@@ -33,6 +33,7 @@ func _physics_process(delta: float) -> void:
 
 func _collect(player: PlayerFighter) -> void:
 	_collected = true
+	AudioManager.play_sfx("pickup")
 	if pickup_type == "egg_roll":
 		player.eat_egg_roll(heal_amount)
 	else:

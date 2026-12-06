@@ -264,6 +264,41 @@ def gen_props_and_landmarks() -> None:
     cl.save(PROPS_DIR / "boss_clearing_ring.png")
 
 
+def gen_atmosphere_textures() -> None:
+    shared_dir = ROOT / "game" / "art" / "shared"
+    shared_dir.mkdir(parents=True, exist_ok=True)
+
+    # Diagonal golden-hour canopy sunbeam shafts (#FFE699 at ~20% opacity)
+    sb = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+    sbd = ImageDraw.Draw(sb)
+    for sx, top_w, bot_w, alpha in (
+        (140, 180, 320, 44),
+        (560, 220, 380, 52),
+        (1060, 190, 340, 46),
+        (1480, 240, 400, 54),
+    ):
+        sbd.polygon(
+            [(sx, 0), (sx + top_w, 0), (sx + bot_w + 340, 1080), (sx + 220, 1080)],
+            fill=(255, 230, 153, alpha),
+        )
+    sb.save(STAGE_DIR / "sunbeam_shafts.png")
+
+    # Soft golden pollen / bamboo leaf particle sprite (32x32)
+    pl = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    pld = ImageDraw.Draw(pl)
+    pld.ellipse((4, 4, 28, 28), fill=(255, 230, 153, 85))
+    pld.polygon([(6, 18), (18, 6), (26, 14), (14, 26)], fill=(255, 236, 170, 235), outline=(122, 92, 38, 180))
+    pl.save(shared_dir / "particle_pollen_leaf.png")
+
+    # Soft circular hearth smoke puff sprite (48x48)
+    sm = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    smd = ImageDraw.Draw(sm)
+    smd.ellipse((4, 4, 44, 44), fill=(242, 244, 240, 72))
+    smd.ellipse((10, 10, 38, 38), fill=(248, 249, 246, 140))
+    smd.ellipse((15, 14, 33, 32), fill=(255, 255, 252, 185))
+    sm.save(shared_dir / "particle_smoke_puff.png")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -276,6 +311,7 @@ def main() -> int:
         "bamboo_grove_mid.png",
         "bamboo_canopy_fg.png",
         "laterite_trail_ground.png",
+        "sunbeam_shafts.png",
     )
     expected_props = (
         "kawm_basket_sheet.png",
@@ -285,14 +321,17 @@ def main() -> int:
         "timber_bridge.png",
         "boss_clearing_ring.png",
     )
+    shared_dir = ROOT / "game" / "art" / "shared"
+    expected_particles = ("particle_pollen_leaf.png", "particle_smoke_puff.png")
 
     if args.check:
         missing = [str(STAGE_DIR / f) for f in expected_stage if not (STAGE_DIR / f).exists()]
         missing += [str(PROPS_DIR / f) for f in expected_props if not (PROPS_DIR / f).exists()]
+        missing += [str(shared_dir / f) for f in expected_particles if not (shared_dir / f).exists()]
         if missing:
             print("MISSING STAGE ART:", missing, file=sys.stderr)
             return 1
-        print(f"OK: Verified {len(expected_stage)} Stage 1 layers + {len(expected_props)} highland props/landmarks.")
+        print(f"OK: Verified {len(expected_stage)} Stage 1 layers + {len(expected_props)} highland props + {len(expected_particles)} particle sprites.")
         return 0
 
     STAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -304,6 +343,7 @@ def main() -> int:
     gen_bamboo_fg()
     gen_laterite_trail()
     gen_props_and_landmarks()
+    gen_atmosphere_textures()
     print(f"Generated Stage 1 Bamboo Hollow parallax art in {STAGE_DIR} and highland props in {PROPS_DIR}.")
     return 0
 

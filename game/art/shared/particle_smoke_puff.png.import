@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ci2kfbamhquqg"
-path="res://.godot/imported/long_neutral.png-60f3e7b9303abafaf6d4a7a775a46942.ctex"
+uid="uid://bufpb2thkr6py"
+path="res://.godot/imported/particle_smoke_puff.png-443a06cb1448402827e28211f3f05c8c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/long_neutral.png"
-dest_files=["res://.godot/imported/long_neutral.png-60f3e7b9303abafaf6d4a7a775a46942.ctex"]
+source_file="res://art/shared/particle_smoke_puff.png"
+dest_files=["res://.godot/imported/particle_smoke_puff.png-443a06cb1448402827e28211f3f05c8c.ctex"]
 
 [params]
 

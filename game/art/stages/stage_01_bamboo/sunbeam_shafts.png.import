@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dnuplnrcls3w"
-path="res://.godot/imported/phouma_grit.png-03de85183120a57e9d95fd68219dc585.ctex"
+uid="uid://dgup0ys6ymrpl"
+path="res://.godot/imported/sunbeam_shafts.png-7499a9578584389f5ecc6742fc243391.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/phouma_grit.png"
-dest_files=["res://.godot/imported/phouma_grit.png-03de85183120a57e9d95fd68219dc585.ctex"]
+source_file="res://art/stages/stage_01_bamboo/sunbeam_shafts.png"
+dest_files=["res://.godot/imported/sunbeam_shafts.png-7499a9578584389f5ecc6742fc243391.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clsrlmx18oqrj"
-path="res://.godot/imported/long_hurt.png-32616920d4fbebc538f3dccbc45a8094.ctex"
+uid="uid://besqwimux3x05"
+path="res://.godot/imported/particle_pollen_leaf.png-a181eabc3f93aff178baa19aa6897db3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/long_hurt.png"
-dest_files=["res://.godot/imported/long_hurt.png-32616920d4fbebc538f3dccbc45a8094.ctex"]
+source_file="res://art/shared/particle_pollen_leaf.png"
+dest_files=["res://.godot/imported/particle_pollen_leaf.png-a181eabc3f93aff178baa19aa6897db3.ctex"]
 
 [params]
 

@@ -86,12 +86,17 @@ static func _build_single_clip(clip_spec: Dictionary, columns: int, step_sec: fl
 			var is_active: bool = hitbox_set.has(i) and not is_final
 			anim.track_insert_key(hb_track, float(i) * step_sec, not is_active)
 
-	# Track 2: Optional VFX/SFX method callbacks (dust puffs, ground cracks)
+	# Track 2: Optional VFX/SFX method callbacks (dust puffs, ground cracks, swing SFX)
 	var dust_frames: Array = clip_spec.get("dust_frames", []) as Array
 	var crack_frame: int = int(clip_spec.get("ground_crack_frame", -1))
-	if not dust_frames.is_empty() or crack_frame >= 0:
+	var is_heavy: bool = bool(clip_spec.get("heavy", false))
+	var first_hb_frame: int = int(raw_hitbox_frames[0]) if not raw_hitbox_frames.is_empty() else -1
+	if not dust_frames.is_empty() or crack_frame >= 0 or first_hb_frame >= 0:
 		var method_track: int = anim.add_track(Animation.TYPE_METHOD)
 		anim.track_set_path(method_track, NodePath("."))
+		if first_hb_frame >= 0:
+			var sfx_name: String = "whoosh_heavy" if is_heavy else "whoosh_light"
+			anim.track_insert_key(method_track, float(clampi(first_hb_frame, 0, frame_count - 1)) * step_sec, {"method": &"_anim_play_sfx", "args": [sfx_name]})
 		for d_var: Variant in dust_frames:
 			var d_idx: int = clampi(int(d_var), 0, frame_count - 1)
 			anim.track_insert_key(method_track, float(d_idx) * step_sec, {"method": &"_anim_spawn_dust", "args": []})

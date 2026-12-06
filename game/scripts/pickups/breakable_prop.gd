@@ -69,6 +69,7 @@ func receive_prop_hit(_attacker: FighterBase, _attack: AttackData) -> void:
 
 func _break_open() -> void:
 	_broken = true
+	AudioManager.play_sfx("prop_break")
 	if sprite != null:
 		sprite.frame = 2
 	if hurt_area != null:

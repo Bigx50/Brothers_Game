@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/stages/stage_01_bamboo_hollow.gd" id="1_stage"]
 [ext_resource type="Script" path="res://scripts/ai/attack_token_manager.gd" id="2_tokens"]
@@ -15,6 +15,9 @@
 [ext_resource type="Texture2D" path="res://art/props/stage_01/spirit_marker.png" id="13_shrine"]
 [ext_resource type="Texture2D" path="res://art/props/stage_01/timber_bridge.png" id="14_bridge"]
 [ext_resource type="Texture2D" path="res://art/props/stage_01/boss_clearing_ring.png" id="15_clearing"]
+[ext_resource type="Texture2D" path="res://art/stages/stage_01_bamboo/sunbeam_shafts.png" id="16_sunbeams"]
+[ext_resource type="Texture2D" path="res://art/shared/particle_pollen_leaf.png" id="17_pollen"]
+[ext_resource type="Texture2D" path="res://art/shared/particle_smoke_puff.png" id="18_smoke"]
 
 [sub_resource type="ShaderMaterial" id="bamboo_sway_mat"]
 shader = ExtResource("5_sway")
@@ -36,21 +39,21 @@ spread = 28.0
 initial_velocity_min = 18.0
 initial_velocity_max = 46.0
 gravity = Vector3(0, 6, 0)
-scale_min = 3.0
-scale_max = 7.0
-color = Color(1, 0.902, 0.6, 0.65)
+scale_min = 0.45
+scale_max = 0.95
+color = Color(1, 0.92, 0.68, 0.85)
 
 [sub_resource type="ParticleProcessMaterial" id="smoke_mat"]
 emission_shape = 3
-emission_box_extents = Vector3(720, 12, 1)
-direction = Vector3(0.2, -1, 0)
-spread = 18.0
-initial_velocity_min = 12.0
+emission_box_extents = Vector3(8, 4, 1)
+direction = Vector3(0.22, -1, 0)
+spread = 14.0
+initial_velocity_min = 14.0
 initial_velocity_max = 26.0
 gravity = Vector3(0, -4, 0)
-scale_min = 6.0
-scale_max = 14.0
-color = Color(0.94, 0.95, 0.93, 0.28)
+scale_min = 0.4
+scale_max = 0.9
+color = Color(0.95, 0.96, 0.94, 0.45)
 
 [node name="Stage01BambooHollow" type="Node2D"]
 script = ExtResource("1_stage")
@@ -82,10 +85,32 @@ repeat_times = 3
 centered = false
 texture = ExtResource("8_village")
 
-[node name="HearthSmoke" type="GPUParticles2D" parent="ParallaxHmongVillage"]
-position = Vector2(960, 440)
-amount = 24
-lifetime = 4.5
+[node name="HearthSmoke1" type="GPUParticles2D" parent="ParallaxHmongVillage"]
+position = Vector2(360, 422)
+amount = 8
+texture = ExtResource("18_smoke")
+lifetime = 3.8
+process_material = SubResource("smoke_mat")
+
+[node name="HearthSmoke2" type="GPUParticles2D" parent="ParallaxHmongVillage"]
+position = Vector2(614, 452)
+amount = 7
+texture = ExtResource("18_smoke")
+lifetime = 3.8
+process_material = SubResource("smoke_mat")
+
+[node name="HearthSmoke3" type="GPUParticles2D" parent="ParallaxHmongVillage"]
+position = Vector2(1174, 426)
+amount = 8
+texture = ExtResource("18_smoke")
+lifetime = 3.8
+process_material = SubResource("smoke_mat")
+
+[node name="HearthSmoke4" type="GPUParticles2D" parent="ParallaxHmongVillage"]
+position = Vector2(1570, 452)
+amount = 7
+texture = ExtResource("18_smoke")
+lifetime = 3.8
 process_material = SubResource("smoke_mat")
 
 [node name="ParallaxBambooMid" type="Parallax2D" parent="."]
@@ -161,18 +186,21 @@ texture = ExtResource("11_fg")
 [node name="AtmosphereOverlay" type="CanvasLayer" parent="."]
 layer = 5
 
-[node name="SunbeamWash" type="ColorRect" parent="AtmosphereOverlay"]
+[node name="SunbeamShafts" type="TextureRect" parent="AtmosphereOverlay"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(1, 0.902, 0.6, 0.1)
+texture = ExtResource("16_sunbeams")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="GoldenPollen" type="GPUParticles2D" parent="AtmosphereOverlay"]
 position = Vector2(960, 420)
 amount = 36
+texture = ExtResource("17_pollen")
 lifetime = 6.0
 process_material = SubResource("pollen_mat")
 

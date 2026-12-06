@@ -173,6 +173,7 @@ func step_vertical_z(delta: float) -> void:
 			z_velocity = 0.0
 			trigger_squash(Vector2(1.12, 0.88))
 			_anim_spawn_dust()
+			AudioManager.play_sfx("land")
 			_on_landed()
 
 
@@ -206,6 +207,7 @@ func start_jump(custom_velocity: float = -1.0) -> void:
 	z_height = maxf(z_height, 0.1)
 	trigger_squash(Vector2(0.88, 1.14))
 	_anim_spawn_dust()
+	AudioManager.play_sfx("jump")
 
 
 func apply_ground_velocity(move_vec: Vector2) -> void:
@@ -255,6 +257,10 @@ func spawn_telegraph_ring(lead_sec: float, radius_px: float = 115.0, offset: Vec
 	ring.setup(lead_sec, radius_px)
 
 
+func _anim_play_sfx(sfx_name: String) -> void:
+	AudioManager.play_sfx(sfx_name)
+
+
 func _anim_spawn_dust() -> void:
 	if get_parent() == null:
 		return
@@ -271,6 +277,7 @@ func _anim_spawn_ground_crack() -> void:
 	crack.global_position = global_position + Vector2(68.0 * float(facing), 0.0)
 	get_parent().add_child(crack)
 	crack.setup(1.35 if actor_id == "forest_troll" else 0.95)
+	AudioManager.play_sfx("boss_slam")
 
 
 func calculate_outgoing_damage(attack: AttackData) -> int:
@@ -290,6 +297,7 @@ func receive_hit(attacker: FighterBase, attack: AttackData) -> void:
 	hitstop_timer = maxf(hitstop_timer, attack.hitstop_sec)
 	trigger_flash(0.08)
 	trigger_squash(Vector2(1.12, 0.88))
+	AudioManager.play_sfx("hit_heavy" if (attack.is_special or attack.causes_knockdown) else "hit_light")
 
 	var spark_pos: Vector2 = global_position + Vector2(0.0, -90.0 - z_height)
 	spawn_hit_spark(spark_pos, attack.is_special or attack.causes_knockdown)

@@ -112,7 +112,6 @@ def make_transparent_portrait(img: Image.Image, box: tuple[int, int, int, int]) 
 
 
 def main() -> int:
-    LEGACY_OUT.mkdir(parents=True, exist_ok=True)
     generated = 0
     for brother, (filename, moods) in PORTRAIT_CROPS.items():
         src_path = ART_REFS / filename
@@ -124,9 +123,8 @@ def main() -> int:
             for mood, box in moods.items():
                 portrait = make_transparent_portrait(sheet, box)
                 portrait.save(out_dir / f"{mood}.png")
-                portrait.save(LEGACY_OUT / f"{brother}_{mood}.png")
                 generated += 1
-    print(f"Generated {generated} transparent 256x256 portraits in {PRIMARY_OUT} (mirrored to {LEGACY_OUT}).")
+    print(f"Generated {generated} transparent 256x256 portraits in {PRIMARY_OUT}.")
     return 0
 
 

@@ -15,6 +15,7 @@ func enter(_payload: Dictionary = {}) -> void:
 	boss.velocity = Vector2.ZERO
 	_elapsed = 0.0
 	boss.play_anim("state_dizzy", true)
+	AudioManager.play_sfx("troll_dizzy")
 
 
 func exit() -> void:

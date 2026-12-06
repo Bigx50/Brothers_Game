@@ -1,18 +1,19 @@
 extends Node
-## Headless automated verification suite for BROTHERS Milestone 1.
+## Headless automated verification suite for BROTHERS (core systems, live 2D Area2D physics, progression & scenes).
 
 var _failures: Array[String] = []
 var _passed: int = 0
 
 
 func run_all() -> int:
-	print("=== BROTHERS Milestone 1 Headless Verification ===")
+	print("=== BROTHERS Core & Live Physics Headless Verification ===")
 	await get_tree().process_frame
 
 	_test_localization()
-	_test_character_resources()
+	_test_character_resources_and_4hit_combos()
+	_test_audio_manager()
 	_test_progression_and_persistence()
-	await _test_25d_depth_and_combat()
+	await _test_25d_depth_and_live_area2d_combat()
 	await _test_attack_token_manager()
 	await _test_boss_and_pickups()
 	await _test_all_scenes_load()
@@ -22,7 +23,7 @@ func run_all() -> int:
 		for msg: String in _failures:
 			push_error("FAIL: %s" % msg)
 		return 1
-	print("ALL MILESTONE 1 TESTS PASSED!")
+	print("ALL CORE & PHYSICS TESTS PASSED!")
 	return 0
 
 
@@ -48,8 +49,8 @@ func _test_localization() -> void:
 	_assert_true(GameManager.format_line("ui_hud_lv_01", {"n": 5}) == "LV 5", "format_line level substitution")
 
 
-func _test_character_resources() -> void:
-	print("-> Testing 4 brother CharacterStatsResource (.tres) archetypes...")
+func _test_character_resources_and_4hit_combos() -> void:
+	print("-> Testing 4 brother CharacterStatsResource (.tres) archetypes, 4-hit combos & torso hitboxes...")
 	var long_res: CharacterStatsResource = ProgressionManager.get_character_resource("long")
 	var pachai_res: CharacterStatsResource = ProgressionManager.get_character_resource("pachai")
 	var anong_res: CharacterStatsResource = ProgressionManager.get_character_resource("anong")
@@ -59,6 +60,17 @@ func _test_character_resources() -> void:
 	_assert_true(anong_res.reach_multiplier > long_res.reach_multiplier, "Anong longest reach")
 	_assert_true(phouma_res.base_max_hp > pachai_res.base_max_hp, "Phouma highest HP")
 	_assert_true(phouma_res.grab_damage_bonus > 1.3, "Phouma heavy grappler bonus")
+
+	for res: CharacterStatsResource in [long_res, pachai_res, anong_res, phouma_res]:
+		_assert_true(res.combo_attacks.size() == 4, "%s has full 4-hit combo chain" % res.character_id)
+		for atk: AttackData in res.combo_attacks:
+			_assert_true(atk.hitbox_offset.y <= -60.0, "%s '%s' hitbox centered on torso" % [res.character_id, atk.attack_id])
+
+
+func _test_audio_manager() -> void:
+	print("-> Testing zero-dependency procedural AudioManager SFX library...")
+	for sfx: String in ["whoosh_light", "whoosh_heavy", "hit_light", "hit_heavy", "special_burst", "jump", "land", "pickup", "prop_break", "boss_roar", "boss_slam", "troll_dizzy"]:
+		_assert_true(AudioManager.has_sfx(sfx), "AudioManager synthesized '%s'" % sfx)
 
 
 func _test_progression_and_persistence() -> void:
@@ -100,46 +112,49 @@ func _test_progression_and_persistence() -> void:
 	ProgressionManager.save_path = orig_path
 
 
-func _test_25d_depth_and_combat() -> void:
-	print("-> Testing 2.5D z_height jump arc & depth-aware Hitbox/Hurtbox validation...")
+func _test_25d_depth_and_live_area2d_combat() -> void:
+	print("-> Testing 2.5D z_height jump arc & LIVE 2D Area2D Hitbox/Hurtbox physics overlap...")
 	var host: Node2D = Node2D.new()
 	host.y_sort_enabled = true
 	get_tree().root.add_child(host)
 
-	var player_scene: PackedScene = load("res://scenes/entities/player_fighter.tscn") as PackedScene
-	var enemy_scene: PackedScene = load("res://scenes/entities/enemy_fighter.tscn") as PackedScene
-	var bandit_arch: EnemyArchetypeResource = load("res://data/enemies/bamboo_bandit.tres") as EnemyArchetypeResource
+	var player_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var stalker_scene: PackedScene = load("res://enemies/bamboo_stalker.tscn") as PackedScene
 
 	var player: PlayerFighter = player_scene.instantiate() as PlayerFighter
 	player.character_id = "long"
 	player.global_position = Vector2(300.0, 750.0)
 	host.add_child(player)
 
-	var enemy: EnemyFighter = enemy_scene.instantiate() as EnemyFighter
-	enemy.archetype = bandit_arch
+	var enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
 	enemy.global_position = Vector2(360.0, 760.0)
 	host.add_child(enemy)
 	await get_tree().physics_frame
+	await get_tree().physics_frame
 
+	# 2.5D jump arc
 	player.start_jump(640.0)
 	for _i: int in range(8):
 		player.step_vertical_z(1.0 / 60.0)
 	player.call("_sync_depth_visuals")
 	_assert_true(player.z_height > 40.0, "Jump increases z_height")
 	_assert_true(is_equal_approx(player.visual_pivot.position.y, -player.z_height), "VisualPivot offset by -z_height")
-	_assert_true(is_equal_approx(player.shadow_node.position.y, 0.0), "Shadow remains anchored at y = 0")
+	_assert_true(is_equal_approx(player.shadow_node.position.y, 0.0), "GroundShadow remains anchored at y = 0")
 
 	for _i: int in range(90):
 		player.step_vertical_z(1.0 / 60.0)
 	_assert_true(is_equal_approx(player.z_height, 0.0), "Fighter lands cleanly at z_height == 0")
 
+	# LIVE Godot 2D physics Area2D overlap check (verifies hitbox_offset.y = -96 overlaps enemy Hurtbox!)
 	var test_atk: AttackData = player.stats_resource.combo_attacks[0]
 	var hp_before: int = enemy.current_hp
 	player.hitbox.activate(test_atk, 1, 1.0)
-	_assert_true(player.hitbox.try_hit_hurtbox(enemy.hurtbox), "Hit connects within 28px lane & overlapping Z")
-	_assert_true(enemy.current_hp < hp_before, "Enemy took damage on valid depth hit")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_assert_true(enemy.current_hp < hp_before, "LIVE 2D Area2D physics hit connects cleanly at torso height")
 	player.hitbox.deactivate()
 
+	# Invalid Y-lane (45px > 28px) rejected
 	enemy.invuln_timer = 0.0
 	enemy.global_position.y = player.global_position.y + 45.0
 	hp_before = enemy.current_hp
@@ -148,6 +163,7 @@ func _test_25d_depth_and_combat() -> void:
 	_assert_true(enemy.current_hp == hp_before, "No damage dealt outside Y-lane tolerance")
 	player.hitbox.deactivate()
 
+	# Non-overlapping Z-height rejected
 	enemy.global_position.y = player.global_position.y
 	enemy.z_height = 175.0
 	hp_before = enemy.current_hp
@@ -169,17 +185,15 @@ func _test_attack_token_manager() -> void:
 	token_mgr.max_tokens_per_player = 2
 	host.add_child(token_mgr)
 
-	var player_scene: PackedScene = load("res://scenes/entities/player_fighter.tscn") as PackedScene
-	var enemy_scene: PackedScene = load("res://scenes/entities/enemy_fighter.tscn") as PackedScene
-	var bandit_arch: EnemyArchetypeResource = load("res://data/enemies/bamboo_bandit.tres") as EnemyArchetypeResource
+	var player_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var stalker_scene: PackedScene = load("res://enemies/bamboo_stalker.tscn") as PackedScene
 
 	var player: PlayerFighter = player_scene.instantiate() as PlayerFighter
 	host.add_child(player)
 
 	var enemies: Array[EnemyFighter] = []
 	for i: int in range(5):
-		var e: EnemyFighter = enemy_scene.instantiate() as EnemyFighter
-		e.archetype = bandit_arch
+		var e: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
 		e.token_manager = token_mgr
 		e.target_player = player
 		e.global_position = Vector2(500.0 + float(i) * 40.0, 750.0)
@@ -208,8 +222,8 @@ func _test_boss_and_pickups() -> void:
 	var host: Node2D = Node2D.new()
 	get_tree().root.add_child(host)
 
-	var player_scene: PackedScene = load("res://scenes/entities/player_fighter.tscn") as PackedScene
-	var troll_scene: PackedScene = load("res://scenes/entities/forest_troll_boss.tscn") as PackedScene
+	var player_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var troll_scene: PackedScene = load("res://enemies/bosses/forest_troll_boss.tscn") as PackedScene
 
 	var player: PlayerFighter = player_scene.instantiate() as PlayerFighter
 	player.character_id = "anong"
@@ -220,7 +234,7 @@ func _test_boss_and_pickups() -> void:
 	host.add_child(troll)
 	await get_tree().physics_frame
 
-	_assert_true(not troll.is_grabbable(), "Forest Troll boss resists basic grabs")
+	_assert_true(not troll.is_grabbable(), "Forest Troll boss resists basic grabs when not dizzy")
 	_assert_true(not troll.enraged, "Forest Troll starts calm above 50% HP")
 	var big_hit: AttackData = AttackData.new()
 	big_hit.damage = int(troll.max_hp / 2) + 25

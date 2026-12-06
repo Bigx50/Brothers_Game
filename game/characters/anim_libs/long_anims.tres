@@ -27,6 +27,20 @@ tracks/1/keys = {
 "update": 1,
 "values": [true, false, false, true]
 }
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.083333336),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_5ronc"]
 length = 0.41666666666666663
@@ -54,6 +68,20 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 1,
 "values": [true, false, false, true, true]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.083333336),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_iaki7"]
@@ -83,6 +111,20 @@ tracks/1/keys = {
 "update": 1,
 "values": [true, false, false, true, true]
 }
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.083333336),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_l0dlt"]
 length = 0.5
@@ -111,6 +153,20 @@ tracks/1/keys = {
 "update": 1,
 "values": [true, true, false, false, true, true]
 }
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.16666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_ptvuf"]
 length = 0.75
@@ -138,6 +194,20 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [true, true, true, false, false, true, true, true, true]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.25),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_heavy"],
+"method": &"_anim_play_sfx"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_ubv2l"]
@@ -199,6 +269,20 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 1,
 "values": [true, true, false, false, true]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.16666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_lglan"]
@@ -339,6 +423,20 @@ tracks/1/keys = {
 "update": 1,
 "values": [true, true, false, false, true, true]
 }
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.16666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_light"],
+"method": &"_anim_play_sfx"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_a3o5i"]
 length = 0.8333333333333333
@@ -367,6 +465,20 @@ tracks/1/keys = {
 "update": 1,
 "values": [true, true, false, false, false, false, false, true, true, true]
 }
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.16666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_heavy"],
+"method": &"_anim_play_sfx"
+}]
+}
 
 [sub_resource type="Animation" id="Animation_4o5q0"]
 length = 0.8333333333333333
@@ -394,6 +506,20 @@ tracks/1/keys = {
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [true, true, false, false, false, false, false, false, true, true]
+}
+tracks/2/type = "method"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath(".")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0.16666667),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["whoosh_heavy"],
+"method": &"_anim_play_sfx"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_0id1d"]
