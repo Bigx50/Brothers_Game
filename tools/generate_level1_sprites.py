@@ -46,8 +46,93 @@ def lighten(rgba: tuple[int, int, int, int], factor: float = 1.18) -> tuple[int,
     return (min(255, int(rgba[0] * factor)), min(255, int(rgba[1] * factor)), min(255, int(rgba[2] * factor)), rgba[3])
 
 
+class SupersampledCanvas:
+    """2x supersampled RGBA drawing surface with true alpha compositing for translucent fills/strokes."""
+
+    def __init__(self, width: int, height: int, scale: int = 2) -> None:
+        self.target_size = (width, height)
+        self.scale = scale
+        self.img = Image.new("RGBA", (width * scale, height * scale), (0, 0, 0, 0))
+        self._draw = ImageDraw.Draw(self.img)
+
+    @staticmethod
+    def _is_translucent(color: tuple[int, int, int, int] | None) -> bool:
+        return color is not None and len(color) == 4 and 0 < color[3] < 255
+
+    def _s_box(self, box: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+        s = self.scale
+        return (box[0] * s, box[1] * s, box[2] * s, box[3] * s)
+
+    def _s_pts(self, pts: list[tuple[float, float]] | tuple[float, float, float, float]) -> object:
+        s = self.scale
+        if isinstance(pts, tuple) and len(pts) == 4 and isinstance(pts[0], (int, float)):
+            return (pts[0] * s, pts[1] * s, pts[2] * s, pts[3] * s)
+        return [(p[0] * s, p[1] * s) for p in pts]  # type: ignore[index]
+
+    def _exec(self, translucent: bool, fn) -> None:
+        if translucent:
+            layer = Image.new("RGBA", self.img.size, (0, 0, 0, 0))
+            fn(ImageDraw.Draw(layer))
+            self.img = Image.alpha_composite(self.img, layer)
+            self._draw = ImageDraw.Draw(self.img)
+        else:
+            fn(self._draw)
+
+    def rounded_rectangle(self, box: tuple[float, float, float, float], radius: int = 0, fill=None, outline=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill) or self._is_translucent(outline),
+            lambda dr: dr.rounded_rectangle(self._s_box(box), radius=radius * s, fill=fill, outline=outline, width=max(1, width * s)),
+        )
+
+    def rectangle(self, box: tuple[float, float, float, float], fill=None, outline=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill) or self._is_translucent(outline),
+            lambda dr: dr.rectangle(self._s_box(box), fill=fill, outline=outline, width=max(1, width * s)),
+        )
+
+    def ellipse(self, box: tuple[float, float, float, float], fill=None, outline=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill) or self._is_translucent(outline),
+            lambda dr: dr.ellipse(self._s_box(box), fill=fill, outline=outline, width=max(1, width * s)),
+        )
+
+    def arc(self, box: tuple[float, float, float, float], start: float, end: float, fill=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill),
+            lambda dr: dr.arc(self._s_box(box), start, end, fill=fill, width=max(1, width * s)),
+        )
+
+    def pieslice(self, box: tuple[float, float, float, float], start: float, end: float, fill=None, outline=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill) or self._is_translucent(outline),
+            lambda dr: dr.pieslice(self._s_box(box), start, end, fill=fill, outline=outline, width=max(1, width * s)),
+        )
+
+    def line(self, xy, fill=None, width: int = 1) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill),
+            lambda dr: dr.line(self._s_pts(xy), fill=fill, width=max(1, width * s)),
+        )
+
+    def polygon(self, xy, fill=None, outline=None, width: int = 2) -> None:
+        s = self.scale
+        self._exec(
+            self._is_translucent(fill) or self._is_translucent(outline),
+            lambda dr: dr.polygon(self._s_pts(xy), fill=fill, outline=outline, width=max(1, width * s)),
+        )
+
+    def finish(self) -> Image.Image:
+        return self.img.resize(self.target_size, Image.Resampling.LANCZOS)
+
+
 def draw_cel_rect(
-    d: ImageDraw.ImageDraw,
+    d: SupersampledCanvas,
     box: tuple[float, float, float, float],
     fill: tuple[int, int, int, int],
     radius: int = 8,
@@ -58,18 +143,19 @@ def draw_cel_rect(
         return
     d.rounded_rectangle((x0, y0, x1, y1), radius=radius, fill=fill, outline=INK, width=outline_w)
     # 2-tone cel shadow along lower-left edge
-    sh_w = max(4.0, (x1 - x0) * 0.28)
+    sh_w = max(4.0, (x1 - x0) * 0.30)
     d.rounded_rectangle(
-        (x0 + outline_w, y0 + (y1 - y0) * 0.55, x0 + sh_w, y1 - outline_w),
+        (x0 + outline_w, y0 + (y1 - y0) * 0.50, x0 + sh_w, y1 - outline_w),
         radius=max(2, radius // 2),
-        fill=darken(fill, 0.78),
+        fill=darken(fill, 0.76),
     )
-    # Subtle warm top rim
-    d.line((x0 + radius, y0 + outline_w + 1, x1 - radius, y0 + outline_w + 1), fill=RIM, width=2)
+    # Subtle warm top rim highlight (alpha-composited)
+    if (x1 - x0) > radius * 2 + 4:
+        d.line((x0 + radius, y0 + outline_w + 1.5, x1 - radius, y0 + outline_w + 1.5), fill=RIM, width=2)
 
 
 def draw_cel_ellipse(
-    d: ImageDraw.ImageDraw,
+    d: SupersampledCanvas,
     cx: float,
     cy: float,
     rx: float,
@@ -78,11 +164,13 @@ def draw_cel_ellipse(
     outline_w: int = 3,
 ) -> None:
     d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=fill, outline=INK, width=outline_w)
-    d.arc((cx - rx + 3, cy - ry + 3, cx + rx - 3, cy + ry - 3), 210, 330, fill=RIM, width=2)
+    # Lower-left cel crescent shade
+    d.arc((cx - rx + outline_w + 1, cy - ry + outline_w + 1, cx + rx - outline_w - 1, cy + ry - outline_w - 1), 65, 195, fill=darken(fill, 0.78), width=max(3, int(min(rx, ry) * 0.22)))
+    d.arc((cx - rx + 3, cy - ry + 3, cx + rx - 3, cy + ry - 3), 215, 330, fill=RIM, width=2)
 
 
 def draw_smear_arc(
-    d: ImageDraw.ImageDraw,
+    d: SupersampledCanvas,
     cx: float,
     cy: float,
     rx: float,
@@ -92,9 +180,12 @@ def draw_smear_arc(
     end_deg: int = 70,
     width: int = 18,
 ) -> None:
-    d.arc((cx - rx, cy - ry, cx + rx, cy + ry), start_deg, end_deg, fill=INK, width=width + 5)
+    # Soft outer translucent glow + bold cel-inked smear core
+    glow_col = (color[0], color[1], color[2], 95)
+    d.arc((cx - rx - 3, cy - ry - 3, cx + rx + 3, cy + ry + 3), start_deg - 4, end_deg + 4, fill=glow_col, width=width + 10)
+    d.arc((cx - rx, cy - ry, cx + rx, cy + ry), start_deg, end_deg, fill=INK, width=width + 4)
     d.arc((cx - rx, cy - ry, cx + rx, cy + ry), start_deg, end_deg, fill=color, width=width)
-    d.arc((cx - rx + 4, cy - ry + 4, cx + rx - 4, cy + ry - 4), start_deg + 8, end_deg - 8, fill=(255, 248, 200, 230), width=max(4, width // 3))
+    d.arc((cx - rx + 4, cy - ry + 4, cx + rx - 4, cy + ry - 4), start_deg + 8, end_deg - 8, fill=(255, 250, 215, 225), width=max(4, width // 3))
 
 
 BROTHER_PALETTES: dict[str, dict[str, tuple[int, int, int, int] | float]] = {
@@ -192,8 +283,7 @@ def compute_brother_pose(clip: str, frame: int, total: int) -> dict[str, float |
 
 
 def draw_brother_frame(brother: str, clip: str, frame: int, total: int) -> Image.Image:
-    cell = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
-    d = ImageDraw.Draw(cell)
+    d = SupersampledCanvas(320, 320, scale=2)
     pal = BROTHER_PALETTES[brother]
     primary = pal["primary"]
     secondary = pal["secondary"]
@@ -214,7 +304,7 @@ def draw_brother_frame(brother: str, clip: str, frame: int, total: int) -> Image
         draw_cel_rect(d, (170, 248, 248, 284), pants, radius=10)
         draw_cel_ellipse(d, 72, 250, 26, 24, SKIN)
         _draw_brother_headgear(d, brother, 72, 250, True, False)
-        return cell
+        return d.finish()
 
     if bool(pose["air_tumble"]):
         # Mid-air tumble pose
@@ -222,7 +312,7 @@ def draw_brother_frame(brother: str, clip: str, frame: int, total: int) -> Image
         draw_cel_rect(d, (160, 178, 224, 214), pants, radius=10)
         draw_cel_ellipse(d, 118, 126, 26, 25, SKIN)
         _draw_brother_headgear(d, brother, 118, 126, True, False)
-        return cell
+        return d.finish()
 
     # Special aura behind character
     if bool(pose["special_aura"]):
@@ -330,11 +420,11 @@ def draw_brother_frame(brother: str, clip: str, frame: int, total: int) -> Image
         smear_y = fist_y if kick_x <= 10.0 else leg_top + 18
         draw_smear_arc(d, smear_x, smear_y, 46, 36, fx, -75, 75, width=16)
 
-    return cell
+    return d.finish()
 
 
 def _draw_brother_headgear(
-    d: ImageDraw.ImageDraw,
+    d: SupersampledCanvas,
     brother: str,
     hx: float,
     hy: float,
@@ -351,8 +441,8 @@ def _draw_brother_headgear(
     elif brother == "anong":
         d.pieslice((hx - 30, hy - 31, hx + 30, hy + 5), 180, 360, fill=(30, 34, 42, 255), outline=INK, width=3)
         draw_cel_rect(d, (hx - 4, hy - 16, hx + 38, hy - 8), (44, 166, 164, 255), radius=3)
-        # Gold hoop earring
-        d.ellipse((hx - 24, hy + 4, hx - 14, hy + 14), outline=GOLD_FX, width=3)
+        # Gold hoop earring on his LEFT ear (far-right edge in right-facing 3/4 view; right ear bare)
+        d.ellipse((hx + 20, hy + 4, hx + 29, hy + 13), outline=GOLD_FX, width=3)
     elif brother == "phouma":
         # Camo bucket hat
         draw_cel_rect(d, (hx - 26, hy - 36, hx + 26, hy - 15), (85, 92, 59, 255), radius=8)
@@ -366,8 +456,7 @@ def _draw_brother_headgear(
 
 
 def draw_minion_frame(minion: str, clip: str, frame: int, total: int) -> Image.Image:
-    cell = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
-    d = ImageDraw.Draw(cell)
+    d = SupersampledCanvas(320, 320, scale=2)
     t = frame / max(1, total - 1) if total > 1 else 0.0
     cx = 160.0
     foot_y = 294.0
@@ -380,13 +469,13 @@ def draw_minion_frame(minion: str, clip: str, frame: int, total: int) -> Image.I
             lx = cx + math.cos(ang) * r
             ly = 185.0 + math.sin(ang) * r * 0.7 - t * 30.0
             d.ellipse((lx - 14, ly - 7, lx + 14, ly + 7), fill=(90, 152, 74, int(255 * (1.0 - t * 0.75))), outline=INK, width=2)
-        return cell
+        return d.finish()
 
     if clip == "knockdown_air":
         col = (48, 56, 98, 255) if minion == "bamboo_stalker" else ((84, 62, 92, 255) if minion == "boar_bruiser" else (86, 134, 68, 255))
         draw_cel_rect(d, (108, 138, 206, 204), col, radius=16)
         draw_cel_ellipse(d, 112, 132, 24, 22, col)
-        return cell
+        return d.finish()
 
     bob = math.sin(t * math.tau) * 5.0 if clip in ("idle", "walk", "hop_move") else 0.0
     if clip == "hop_move":
@@ -461,13 +550,12 @@ def draw_minion_frame(minion: str, clip: str, frame: int, total: int) -> Image.I
             d.line((cx + 12, hy - 14, sx, sy), fill=INK, width=5)
             draw_cel_ellipse(d, sx, sy, 10, 10, GOLD_FX if frame <= 3 else AMBER_FX, outline_w=2)
 
-    return cell
+    return d.finish()
 
 
 def draw_forest_troll_frame(clip: str, frame: int, total: int) -> Image.Image:
-    """Render 560x560 Forest Troll Boss frame (~460px tall towering highland troll)."""
-    cell = Image.new("RGBA", (560, 560), (0, 0, 0, 0))
-    d = ImageDraw.Draw(cell)
+    """Render 560x560 Forest Troll Boss frame (~460px tall towering highland troll) via 2x supersampling."""
+    d = SupersampledCanvas(560, 560, scale=2)
     t = frame / max(1, total - 1) if total > 1 else 0.0
 
     skin = (106, 122, 92, 255)      # mottled olive-slate stone/bark skin
@@ -499,7 +587,7 @@ def draw_forest_troll_frame(clip: str, frame: int, total: int) -> Image.Image:
             draw_cel_ellipse(d, 138, 444, 16, 11, (234, 98, 126, 255), outline_w=3)
             # Dropped gnarled club beside him
             draw_cel_rect(d, (382, 470, 526, 516), vine, radius=14, outline_w=4)
-        return cell
+        return d.finish()
 
     bob = math.sin(t * math.tau) * 8.0 if clip in ("idle", "walk_stomp", "state_dizzy") else 0.0
     if clip == "intro_drop":
@@ -567,48 +655,44 @@ def draw_forest_troll_frame(clip: str, frame: int, total: int) -> Image.Image:
     elif clip == "enrage_half_hp":
         draw_smear_arc(d, tx, torso_top + 60, 154, 154, AMBER_FX, 0, 355, width=16)
 
-    return cell
+    return d.finish()
 
 
 def build_shared_sprites() -> None:
     SHARED_DIR.mkdir(parents=True, exist_ok=True)
-    # 1. Ground shadow (160x64 feathered dark laterite-charcoal ellipse)
-    sh = Image.new("RGBA", (160, 64), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sh)
-    sd.ellipse((14, 12, 146, 52), fill=(42, 24, 18, 115))
-    sd.ellipse((28, 18, 132, 46), fill=(30, 18, 14, 145))
-    sh.save(SHARED_DIR / "ground_shadow.png")
+    # 1. Ground shadow (160x64 smoothly feathered dark laterite-charcoal ellipse)
+    sd = SupersampledCanvas(160, 64, scale=2)
+    sd.ellipse((8, 8, 152, 56), fill=(44, 24, 18, 52))
+    sd.ellipse((18, 13, 142, 51), fill=(36, 20, 15, 76))
+    sd.ellipse((30, 18, 130, 46), fill=(26, 15, 12, 118))
+    sd.finish().save(SHARED_DIR / "ground_shadow.png")
 
     # 2. Player ground ring (180x72 crisp white ring tinted per brother)
-    rg = Image.new("RGBA", (180, 72), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(rg)
+    rd = SupersampledCanvas(180, 72, scale=2)
     rd.ellipse((10, 8, 170, 64), outline=INK, width=9)
     rd.ellipse((10, 8, 170, 64), outline=(255, 255, 255, 225), width=5)
-    rg.save(SHARED_DIR / "player_ring.png")
+    rd.finish().save(SHARED_DIR / "player_ring.png")
 
     # 3. Metal pipe weapon sprite (128x48)
-    pp = Image.new("RGBA", (128, 48), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(pp)
+    pd = SupersampledCanvas(128, 48, scale=2)
     pd.line((14, 34, 114, 14), fill=INK, width=16)
     pd.line((14, 34, 114, 14), fill=(182, 196, 212, 255), width=10)
     pd.line((18, 31, 110, 12), fill=WHITE, width=3)
-    pp.save(SHARED_DIR / "metal_pipe.png")
+    pd.finish().save(SHARED_DIR / "metal_pipe.png")
 
     # 4. Crispy Egg Roll pickup (96x64)
-    er = Image.new("RGBA", (96, 64), (0, 0, 0, 0))
-    ed = ImageDraw.Draw(er)
+    ed = SupersampledCanvas(96, 64, scale=2)
     ed.ellipse((12, 26, 84, 56), fill=(68, 138, 66, 255), outline=INK, width=3)
     draw_cel_rect(ed, (18, 18, 78, 44), (224, 146, 48, 255), radius=10)
     ed.line((28, 24, 68, 24), fill=RIM, width=3)
-    er.save(SHARED_DIR / "egg_roll.png")
+    ed.finish().save(SHARED_DIR / "egg_roll.png")
 
     # 5. Forest stone / glowing nut projectile for Highland Sling Imp (48x48)
-    st = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    std = ImageDraw.Draw(st)
+    std = SupersampledCanvas(48, 48, scale=2)
     std.ellipse((4, 4, 44, 44), fill=(255, 200, 64, 95))
     draw_cel_ellipse(std, 24, 24, 13, 12, (164, 126, 78, 255), outline_w=3)
     std.ellipse((18, 16, 25, 22), fill=RIM)
-    st.save(SHARED_DIR / "proj_forest_stone.png")
+    std.finish().save(SHARED_DIR / "proj_forest_stone.png")
 
 
 def generate_all(check_only: bool = False) -> int:

@@ -122,6 +122,8 @@ def main() -> int:
         with Image.open(src_path) as sheet:
             for mood, box in moods.items():
                 portrait = make_transparent_portrait(sheet, box)
+                if brother == "anong":
+                    portrait = portrait.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
                 portrait.save(out_dir / f"{mood}.png")
                 generated += 1
     print(f"Generated {generated} transparent 256x256 portraits in {PRIMARY_OUT}.")

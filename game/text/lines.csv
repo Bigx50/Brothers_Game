@@ -89,7 +89,7 @@ ui_hud_xp_01,XP {cur}/{max}
 ui_hud_go_01,GO! ->
 ui_hud_boss_troll_01,FOREST TROLL
 ui_hud_pipe_01,PIPE x{n}
-ui_hud_controls_01,MOVE: WASD/ARROWS · ATK: J · JUMP: K/SPACE · SPEC: L · SPEC2: I · GRAB: U · PAUSE: ESC
+ui_hud_controls_01,MOVE: WASD/ARROWS · ATK: J · JUMP: K/SPACE · LAUNCH/GRAB: U · SPEC: L/I · EGG ROLL: Q · STATS: TAB · PAUSE: ESC/P
 ui_select_start_01,PRESS ENTER / J TO FIGHT
 ui_select_back_01,ESC: BACK
 ui_select_spec1_01,SPECIAL 1: {name}
@@ -105,3 +105,58 @@ ui_results_xp_01,XP EARNED
 ui_results_continue_01,PLAY AGAIN
 ui_results_select_01,SWITCH BROTHER
 ui_special2_locked_01,UNLOCKS AT LV 5
+ui_hud_gold_01,{n}G
+ui_hud_potion_01,[Q] EGG ROLL x{n}
+ui_hud_pts_ready_01,[TAB] LEVEL UP (+{n} PTS)
+ui_level_up_banner_01,LEVEL UP! LV {n}
+ui_move_unlocked_01,NEW MOVE: {name}!
+ui_move_aerial_01,LV 2 · AERIAL 3-HIT COMBO
+ui_move_launcher_01,LV 4 · RISING LAUNCHER (U)
+ui_move_spec2_01,LV 5 · SECOND SPECIAL (I)
+ui_move_elem_01,LV 8 · ELEMENTAL FINISHER
+ui_stats_title_01,LEVEL UP ATTRIBUTES
+ui_stats_moves_01,COMBAT MOVE UNLOCKS
+ui_stats_close_01,CLOSE [TAB / ESC]
+ui_wpn_fists_01,HIGHLAND WRAPS
+ui_wpn_fists_desc_01,Classic bare-knuckle speed. Balanced martial stance.
+ui_wpn_bamboo_01,BAMBOO BO STAFF
+ui_wpn_bamboo_desc_01,+1 STR · +1 AGI · +12% Reach. Seasoned mountain bamboo.
+ui_wpn_silver_01,HMONG SILVER BLADE
+ui_wpn_silver_desc_01,+2 STR · +1 AGI · +5% SP Gain. Forged highland steel.
+ui_wpn_mace_01,IRON HIGHLAND MACE
+ui_wpn_mace_desc_01,+3 STR · +1 DEF · -1 AGI · Heavy Knockback.
+ui_wpn_tonfa_01,JADE SPIRIT TONFA
+ui_wpn_tonfa_desc_01,+1 STR · +2 SPI · +2 AGI · +15% SP Meter Gain.
+ui_wpn_troll_01,TROLL-ROOT WAR CLUB
+ui_wpn_troll_desc_01,+4 STR · +2 DEF · -1 AGI · Quake Finisher Shockwave.
+ui_wisp_dragon_01,GOLD DRAGON WISP
+ui_wisp_dragon_desc_01,+1 STR · +20% Live Combat XP Gain.
+ui_wisp_gale_01,EMERALD GALE WISP
+ui_wisp_gale_desc_01,+2 AGI · +15% Gold · Extended Pickup Magnet.
+ui_wisp_blaze_01,AZURE BLAZE WISP
+ui_wisp_blaze_desc_01,+2 SPI · +25% Special Meter Gain.
+ui_wisp_stone_01,CRIMSON STONE WISP
+ui_wisp_stone_desc_01,+3 DEF · Restores +12 HP on every Wave Clear.
+ui_shop_title_01,HIGHLAND VILLAGE MARKET
+ui_shop_open_01,VILLAGE SHOP & ARMORY
+ui_shop_weapons_01,WEAPONS
+ui_shop_wisps_01,ELEMENTAL WISPS
+ui_shop_food_01,CRISPY EGG ROLLS
+ui_shop_buy_01,BUY ({cost}G)
+ui_shop_equip_01,EQUIP
+ui_shop_equipped_01,EQUIPPED
+ui_shop_reqlv_01,REQUIRES LV {n}
+ui_shop_back_01,BACK TO BROTHER SELECT
+ui_shop_fight_01,ENTER BAMBOO HOLLOW
+ui_shop_eggroll_01,CRISPY EGG ROLL POUCH
+ui_shop_eggroll_desc_01,Carry up to 5 into battle! Press [Q] anytime to restore 45% HP.
+ui_shop_eggroll_owned_01,CARRIED: {n}/5
+ui_shop_welcome_01,"Stock up before the hollow, brother! Fresh egg rolls and forged highland gear."
+ui_weapon_found_01,WEAPON UNLOCKED: {name}!
+ui_pause_mute_01,MUTE AUDIO
+ui_pause_unmute_01,UNMUTE AUDIO
+ui_shop_open_tab_01,[TAB] VILLAGE SHOP & ARMORY
+ui_gold_gain_01,+{n}G
+ui_stat_add_01,+1
+ui_move_ok_01,[OK]
+ui_move_locked_01,[--]

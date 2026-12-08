@@ -14,6 +14,7 @@ var _starting: bool = false
 
 func _ready() -> void:
 	GameManager.ensure_translations_loaded()
+	AudioManager.play_bgm("title_shop")
 	title_label.text = tr("ui_title_01")
 	subtitle_label.text = tr("ui_title_sub_01")
 	tribute_label.text = tr("ui_title_tribute_01")

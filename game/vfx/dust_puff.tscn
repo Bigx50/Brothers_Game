@@ -1,7 +1,12 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://vfx/dust_puff.gd" id="1_dust"]
+[ext_resource type="Texture2D" path="res://art/vfx/dust_puff_sheet.png" id="2_sheet"]
 
 [node name="DustPuff" type="Node2D"]
-z_index = 4
 script = ExtResource("1_dust")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -34)
+texture = ExtResource("2_sheet")
+hframes = 5

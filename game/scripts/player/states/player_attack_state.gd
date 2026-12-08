@@ -3,6 +3,7 @@ extends FighterState
 ## Grounded multi-hit combo chain driving attack_1..4 / pipe_attack 12 FPS clips.
 
 var _combo_index: int = 0
+var _is_launcher: bool = false
 var _attack: AttackData
 var _elapsed: float = 0.0
 var _hitbox_on: bool = false
@@ -11,6 +12,21 @@ var _next_queued: bool = false
 
 func enter(payload: Dictionary = {}) -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
+	_is_launcher = bool(payload.get("launcher", false))
+	_elapsed = 0.0
+	_hitbox_on = false
+	_next_queued = false
+	player.current_pose = "attack"
+	player.hitbox.deactivate()
+
+	if _is_launcher and player.launcher_attack != null:
+		_attack = player.launcher_attack
+		player.play_anim("attack_3", true)
+		if player.cutout_rig != null:
+			player.cutout_rig.set_clip("attack_launcher", 0.39, true)
+		AudioManager.play_sfx("whoosh_heavy")
+		return
+
 	_combo_index = int(payload.get("combo_index", 0))
 	var chain: Array[AttackData] = player.stats_resource.combo_attacks
 	if chain.is_empty():
@@ -18,11 +34,6 @@ func enter(payload: Dictionary = {}) -> void:
 		return
 	_combo_index = clampi(_combo_index, 0, chain.size() - 1)
 	_attack = chain[_combo_index]
-	_elapsed = 0.0
-	_hitbox_on = false
-	_next_queued = false
-	player.current_pose = "attack"
-	player.hitbox.deactivate()
 
 	if player.pipe_uses > 0:
 		player.play_anim("pipe_attack", true)
@@ -45,7 +56,7 @@ func physics_update(delta: float) -> void:
 		return
 	if player.is_slot_just_pressed("special") and player.try_start_special(1):
 		return
-	if player.is_slot_just_pressed("attack") and _elapsed >= _attack.windup_sec:
+	if not _is_launcher and player.is_slot_just_pressed("attack") and _elapsed >= _attack.windup_sec:
 		_next_queued = true
 
 	_elapsed += delta
@@ -65,7 +76,7 @@ func physics_update(delta: float) -> void:
 
 	if _elapsed >= total_dur:
 		var chain: Array[AttackData] = player.stats_resource.combo_attacks
-		if _next_queued and _combo_index + 1 < chain.size():
+		if not _is_launcher and _next_queued and _combo_index + 1 < chain.size():
 			state_machine.transition_to("attack", {"combo_index": _combo_index + 1})
 		else:
 			state_machine.transition_to("idle")

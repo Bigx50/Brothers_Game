@@ -3,6 +3,8 @@ extends FighterBase
 ## Stage enemy controller driven by EnemyArchetypeResource, AnimationPlayer, and AttackTokenManager.
 
 const PROJ_STONE_SCENE: PackedScene = preload("res://enemies/proj_forest_stone.tscn")
+const GOLD_COIN_SCENE: PackedScene = preload("res://art/props/stage_01/item_gold_coin.tscn")
+const WEAPON_DROP_SCENE: PackedScene = preload("res://art/props/stage_01/item_weapon_drop.tscn")
 
 @export var archetype: EnemyArchetypeResource
 
@@ -108,6 +110,7 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 		if not _reward_emitted and archetype != null:
 			_reward_emitted = true
 			CombatEventBus.enemy_defeated.emit(archetype.xp_reward, archetype.score_reward)
+			_spawn_enemy_loot()
 		state_machine.transition_to("knockdown", {"fatal": true})
 		defeated.emit(self)
 		return
@@ -117,6 +120,36 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 	else:
 		hitstun_timer = attack.hitstun_sec
 		state_machine.transition_to("hurt")
+
+
+func _spawn_enemy_loot() -> void:
+	if get_parent() == null:
+		return
+	var coin_count: int = 2 if actor_id == "boar_bruiser" else 1
+	var coin_val: int = 14 if actor_id == "boar_bruiser" else 10
+	for i: int in range(coin_count):
+		var coin: GoldCoinPickup = GOLD_COIN_SCENE.instantiate() as GoldCoinPickup
+		coin.global_position = Vector2(clampf(global_position.x, stage_min_x + 20.0, stage_max_x - 20.0), clampf(global_position.y, lane_min_y, lane_max_y))
+		get_parent().add_child(coin)
+		coin.setup(coin_val, Vector2(randf_range(-95.0, 95.0), randf_range(-34.0, 34.0)), stage_min_x + 20.0, stage_max_x - 20.0)
+	var owner_id: String = target_player.character_id if (target_player != null and is_instance_valid(target_player)) else GameManager.selected_character_id
+	if actor_id == "boar_bruiser" and not ProgressionManager.has_weapon(owner_id, "iron_mace") and not _has_pending_weapon_drop("iron_mace"):
+		var wdrop: WeaponPickup = WEAPON_DROP_SCENE.instantiate() as WeaponPickup
+		wdrop.weapon_id = "iron_mace"
+		wdrop.global_position = Vector2(
+			clampf(global_position.x + 36.0, stage_min_x + 24.0, stage_max_x - 24.0),
+			clampf(global_position.y + 8.0, lane_min_y, lane_max_y)
+		)
+		get_parent().add_child(wdrop)
+
+
+func _has_pending_weapon_drop(wid: String) -> bool:
+	if get_parent() == null:
+		return false
+	for sibling: Node in get_parent().get_children():
+		if sibling is WeaponPickup and (sibling as WeaponPickup).weapon_id == wid and is_instance_valid(sibling) and not sibling.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _find_nearest_player() -> PlayerFighter:

@@ -9,6 +9,8 @@ const IMP_SCENE: PackedScene = preload("res://enemies/sling_imp.tscn")
 const TROLL_SCENE: PackedScene = preload("res://enemies/bosses/forest_troll_boss.tscn")
 const KAWM_SCENE: PackedScene = preload("res://art/props/stage_01/prop_kawm_basket.tscn")
 const CRATE_SCENE: PackedScene = preload("res://art/props/stage_01/prop_wood_crate.tscn")
+const HAZARD_BAMBOO_SCENE: PackedScene = preload("res://art/props/stage_01/hazard_falling_bamboo.tscn")
+const HAZARD_LOG_SCENE: PackedScene = preload("res://art/props/stage_01/hazard_rolling_log.tscn")
 
 const STAGE_WIDTH: float = 5440.0
 const VIEWPORT_HALF_W: float = 960.0
@@ -25,6 +27,10 @@ var _zone_locked: bool = false
 var _zone_min_x: float = 80.0
 var _zone_max_x: float = STAGE_WIDTH - 80.0
 var _stage_finished: bool = false
+var _clear_transition_timer: float = -1.0
+var _pending_summary: Dictionary = {}
+var _stage_start_level: int = 1
+var _stage_start_xp: int = 0
 var _active_wave_enemies: Array[EnemyFighter] = []
 var _zones: Array[Dictionary] = []
 
@@ -35,6 +41,7 @@ var _zones: Array[Dictionary] = []
 
 func _ready() -> void:
 	GameManager.ensure_translations_loaded()
+	AudioManager.play_bgm("stage_01")
 	_setup_zones()
 	_spawn_player()
 	CombatEventBus.enemy_defeated.connect(_on_enemy_defeated)
@@ -113,6 +120,8 @@ func _setup_zones() -> void:
 func _spawn_player() -> void:
 	player = BROTHER_SCENE.instantiate() as PlayerFighter
 	player.character_id = GameManager.selected_character_id
+	_stage_start_level = ProgressionManager.get_level(player.character_id)
+	_stage_start_xp = ProgressionManager.get_xp(player.character_id)
 	player.global_position = Vector2(280.0, 770.0)
 	player.lane_min_y = LANE_MIN_Y
 	player.lane_max_y = LANE_MAX_Y
@@ -128,7 +137,14 @@ func _play_stage_intro() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _stage_finished or player == null:
+	if _stage_finished:
+		if _clear_transition_timer > 0.0:
+			_clear_transition_timer -= delta
+			if _clear_transition_timer <= 0.0:
+				_clear_transition_timer = -1.0
+				GameManager.go_to_results(_pending_summary)
+		return
+	if player == null:
 		return
 	elapsed_time += delta
 	_update_camera(delta)
@@ -198,7 +214,20 @@ func _start_zone(zone_idx: int) -> void:
 		y_sort_entities.add_child(enemy)
 		_active_wave_enemies.append(enemy)
 
+	if zone_idx == 1:
+		var bamboo_hazard: HazardFallingBamboo = HAZARD_BAMBOO_SCENE.instantiate() as HazardFallingBamboo
+		bamboo_hazard.global_position = Vector2(2040.0, 815.0)
+		y_sort_entities.add_child(bamboo_hazard)
+	elif zone_idx == 2:
+		var log_hazard: HazardRollingLog = HAZARD_LOG_SCENE.instantiate() as HazardRollingLog
+		log_hazard.min_x = 2780.0
+		log_hazard.max_x = 3880.0
+		log_hazard.global_position = Vector2(3860.0, 805.0)
+		y_sort_entities.add_child(log_hazard)
+
 	if bool(zone["is_boss"]):
+		_clear_stage_hazards_and_projectiles()
+		AudioManager.play_bgm("boss_troll")
 		var boss: ForestTrollBoss = TROLL_SCENE.instantiate() as ForestTrollBoss
 		boss.token_manager = token_manager
 		boss.target_player = player
@@ -228,30 +257,57 @@ func _complete_active_zone() -> void:
 	player.celebrate_wave_clear()
 
 
-func _finish_stage() -> void:
-	_stage_finished = true
-	CombatEventBus.boss_hud_updated.emit(false, "", 0, 1)
+func build_stage_summary(clear_bonus_xp: int = 35) -> Dictionary:
 	var health_bonus: int = player.current_hp * 15
 	var wave_bonus: int = waves_cleared * 500
 	var total_score: int = stage_score + health_bonus + wave_bonus
-	var xp_result: Dictionary = ProgressionManager.add_xp(player.character_id, stage_xp_earned + 120)
-	var summary: Dictionary = {
+	var end_level: int = ProgressionManager.get_level(player.character_id)
+	var total_levels_gained: int = maxi(0, end_level - _stage_start_level)
+	var total_xp_earned: int = maxi(stage_xp_earned + clear_bonus_xp, ProgressionManager.get_xp(player.character_id) - _stage_start_xp)
+	return {
 		"character_id": player.character_id,
 		"clear_time_sec": elapsed_time,
 		"max_combo": player.max_combo_reached,
 		"health_bonus": health_bonus,
 		"wave_bonus": wave_bonus,
 		"total_score": total_score,
-		"xp_earned": stage_xp_earned + 120,
-		"levels_gained": int(xp_result["levels_gained"]),
-		"new_level": int(xp_result["new_level"]),
-		"unlocked_second_special": bool(xp_result["unlocked_second_special"]),
+		"xp_earned": total_xp_earned,
+		"levels_gained": total_levels_gained,
+		"new_level": end_level,
+		"unlocked_second_special": _stage_start_level < ProgressionManager.level_curve.second_special_unlock_level and end_level >= ProgressionManager.level_curve.second_special_unlock_level,
 	}
-	CombatEventBus.stage_cleared.emit(summary)
-	var timer: SceneTreeTimer = get_tree().create_timer(2.2)
-	timer.timeout.connect(func() -> void: GameManager.go_to_results(summary))
+
+
+func _clear_stage_hazards_and_projectiles() -> void:
+	for haz: Node in get_tree().get_nodes_in_group("stage_hazards"):
+		if is_instance_valid(haz):
+			haz.queue_free()
+	for child: Node in y_sort_entities.get_children():
+		if child is ForestStoneProjectile and is_instance_valid(child):
+			child.queue_free()
+
+
+func _finish_stage() -> void:
+	_stage_finished = true
+	CombatEventBus.boss_hud_updated.emit(false, "", 0, 1)
+	AudioManager.play_bgm("title_shop")
+	_clear_stage_hazards_and_projectiles()
+	if player != null and is_instance_valid(player):
+		player.invuln_timer = 10.0
+		for child: Node in y_sort_entities.get_children():
+			if child is WeaponPickup and is_instance_valid(child):
+				(child as WeaponPickup).collect_for(player)
+			elif child is GoldCoinPickup and is_instance_valid(child):
+				(child as GoldCoinPickup).collect_for(player)
+	var clear_bonus_xp: int = 35
+	player.award_live_xp(clear_bonus_xp)
+	_pending_summary = build_stage_summary(clear_bonus_xp)
+	CombatEventBus.stage_cleared.emit(_pending_summary)
+	_clear_transition_timer = 2.2
 
 
 func _on_enemy_defeated(xp_reward: int, score_reward: int) -> void:
 	stage_xp_earned += xp_reward
 	stage_score += score_reward
+	if player != null and is_instance_valid(player):
+		player.award_live_xp(xp_reward)

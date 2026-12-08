@@ -5,6 +5,8 @@ extends Node2D
 const OUTLINE_SHADER: Shader = preload("res://shaders/character_outline_flash.gdshader")
 const EGG_ROLL_SCENE: PackedScene = preload("res://art/props/stage_01/item_egg_roll.tscn")
 const METAL_PIPE_SCENE: PackedScene = preload("res://art/props/stage_01/item_metal_pipe.tscn")
+const GOLD_COIN_SCENE: PackedScene = preload("res://art/props/stage_01/item_gold_coin.tscn")
+const WEAPON_DROP_SCENE: PackedScene = preload("res://art/props/stage_01/item_weapon_drop.tscn")
 const VFX_DUST_PUFF: PackedScene = preload("res://vfx/dust_puff.tscn")
 
 @export_enum("egg_roll", "pipe", "none") var drop_type: String = "egg_roll"
@@ -52,7 +54,7 @@ func _process(delta: float) -> void:
 			queue_free()
 
 
-func receive_prop_hit(_attacker: FighterBase, _attack: AttackData) -> void:
+func receive_prop_hit(attacker: FighterBase, _attack: AttackData) -> void:
 	if _broken:
 		return
 	_hits_taken += 1
@@ -60,14 +62,26 @@ func receive_prop_hit(_attacker: FighterBase, _attack: AttackData) -> void:
 	if _mat != null:
 		_mat.set_shader_parameter(&"flash_amount", 1.0)
 	if _hits_taken >= max_hits:
-		_break_open()
+		var attacker_id: String = (attacker as PlayerFighter).character_id if attacker is PlayerFighter else GameManager.selected_character_id
+		var lo: float = attacker.stage_min_x + 20.0 if attacker != null else 100.0
+		var hi: float = attacker.stage_max_x - 20.0 if attacker != null else 5340.0
+		_break_open(attacker_id, lo, hi)
 	else:
 		_wobble_timer = 0.18
 		if sprite != null:
 			sprite.frame = 1
 
 
-func _break_open() -> void:
+func _has_pending_weapon_drop(wid: String) -> bool:
+	if get_parent() == null:
+		return false
+	for sibling: Node in get_parent().get_children():
+		if sibling is WeaponPickup and (sibling as WeaponPickup).weapon_id == wid and is_instance_valid(sibling) and not sibling.is_queued_for_deletion():
+			return true
+	return false
+
+
+func _break_open(owner_id: String = GameManager.selected_character_id, min_x_bound: float = 100.0, max_x_bound: float = 5340.0) -> void:
 	_broken = true
 	AudioManager.play_sfx("prop_break")
 	if sprite != null:
@@ -81,9 +95,19 @@ func _break_open() -> void:
 		puff.setup(1.05)
 		if drop_type == "egg_roll":
 			var item: Node2D = EGG_ROLL_SCENE.instantiate() as Node2D
-			item.global_position = global_position
+			item.global_position = Vector2(clampf(global_position.x, min_x_bound, max_x_bound), clampf(global_position.y, 620.0, 955.0))
 			get_parent().add_child(item)
 		elif drop_type == "pipe":
 			var item: Node2D = METAL_PIPE_SCENE.instantiate() as Node2D
-			item.global_position = global_position
+			item.global_position = Vector2(clampf(global_position.x, min_x_bound, max_x_bound), clampf(global_position.y, 620.0, 955.0))
 			get_parent().add_child(item)
+			if not ProgressionManager.has_weapon(owner_id, "bamboo_bo") and not _has_pending_weapon_drop("bamboo_bo"):
+				var wdrop: WeaponPickup = WEAPON_DROP_SCENE.instantiate() as WeaponPickup
+				wdrop.weapon_id = "bamboo_bo"
+				wdrop.global_position = Vector2(clampf(global_position.x + 54.0, min_x_bound, max_x_bound), clampf(global_position.y + 14.0, 620.0, 955.0))
+				get_parent().add_child(wdrop)
+		for ci: int in range(2):
+			var coin: GoldCoinPickup = GOLD_COIN_SCENE.instantiate() as GoldCoinPickup
+			coin.global_position = Vector2(clampf(global_position.x, min_x_bound, max_x_bound), clampf(global_position.y, 620.0, 955.0))
+			get_parent().add_child(coin)
+			coin.setup(8, Vector2((-70.0 if ci == 0 else 70.0), randf_range(-28.0, 28.0)), min_x_bound, max_x_bound)

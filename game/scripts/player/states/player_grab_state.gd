@@ -1,16 +1,21 @@
 class_name PlayerGrabState
 extends FighterState
-## Grapple hold and throw state playing grab_hold and grab_throw 12 FPS clips.
+## Grapple hold and throw state playing grab_hold and full grab_throw release animation before returning to idle.
 
 const MAX_HOLD_SEC: float = 0.85
+const THROW_ANIM_SEC: float = 0.28
 
 var _target: FighterBase
 var _hold_timer: float = 0.0
+var _throwing: bool = false
+var _throw_timer: float = 0.0
 
 
 func enter(payload: Dictionary = {}) -> void:
 	_target = payload.get("target", null) as FighterBase
 	_hold_timer = 0.0
+	_throwing = false
+	_throw_timer = 0.0
 	if _target == null or _target.is_dead:
 		state_machine.transition_to("idle")
 		return
@@ -26,15 +31,25 @@ func exit() -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
 	player.grabbed_target = null
 	_target = null
+	_throwing = false
+	_throw_timer = 0.0
 
 
 func physics_update(delta: float) -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
+	if _throwing:
+		_throw_timer -= delta
+		player.apply_ground_velocity(Vector2.ZERO)
+		if _throw_timer <= 0.0:
+			state_machine.transition_to("idle")
+		return
+
 	if _target == null or not is_instance_valid(_target) or _target.is_dead:
 		state_machine.transition_to("idle")
 		return
 
 	_hold_timer += delta
+	player.apply_ground_velocity(Vector2.ZERO)
 	_target.global_position = Vector2(
 		player.global_position.x + 56.0 * float(player.facing),
 		player.global_position.y
@@ -53,19 +68,23 @@ func physics_update(delta: float) -> void:
 		or _hold_timer >= MAX_HOLD_SEC
 	)
 	if should_throw:
+		_throwing = true
+		_throw_timer = THROW_ANIM_SEC
 		player.play_anim("grab_throw", true)
 		_execute_throw(player)
-		state_machine.transition_to("idle")
+		_target = null
 
 
 func _execute_throw(player: PlayerFighter) -> void:
 	var base_throw: AttackData = player.stats_resource.grab_throw_attack
-	if base_throw == null:
+	if base_throw == null or _target == null:
 		return
 	var scaled_throw: AttackData = base_throw.duplicate() as AttackData
 	scaled_throw.damage = int(round(float(base_throw.damage) * player.stats_resource.grab_damage_bonus))
 	_target.global_position.x = player.global_position.x + 40.0 * float(player.facing)
+	var hp_before: int = _target.current_hp
 	_target.receive_hit(player, scaled_throw)
-	player.on_attack_connected(_target, scaled_throw)
+	if _target.current_hp < hp_before or _target.is_dead:
+		player.on_attack_connected(_target, scaled_throw)
 	if player.character_id == "phouma":
 		CombatEventBus.callout_requested.emit("phouma", "phouma_taunt_02", "laugh", false)

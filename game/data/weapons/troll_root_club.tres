@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WeaponDataResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data_resource.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_id = "troll_root_club"
+name_line_id = "ui_wpn_troll_01"
+desc_line_id = "ui_wpn_troll_desc_01"
+required_level = 5
+shop_cost = 480
+sprite_path = "res://art/weapons/troll_root_club.png"
+show_in_hand = true
+bonus_str = 4
+bonus_def = 2
+bonus_spi = 0
+bonus_agi = -1
+reach_bonus = 0.16
+knockback_bonus = 0.25
+meter_gain_bonus = 0.0
+element_proc = "quake"

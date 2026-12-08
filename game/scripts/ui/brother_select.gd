@@ -4,6 +4,8 @@ extends Control
 
 var _selected_index: int = 0
 var _confirming: bool = false
+var _confirm_timer: float = 0.0
+var _chosen_id: String = "long"
 var _cards: Array[PanelContainer] = []
 
 @onready var header_label: Label = $Margin/VBox/HeaderLabel
@@ -16,15 +18,43 @@ var _cards: Array[PanelContainer] = []
 @onready var start_hint: Label = $Margin/VBox/FooterRow/StartHint
 @onready var back_hint: Label = $Margin/VBox/FooterRow/BackHint
 
+var _shop_btn: Button
+
 
 func _ready() -> void:
 	GameManager.ensure_translations_loaded()
+	AudioManager.play_bgm("title_shop")
 	header_label.text = tr("ui_select_01")
 	start_hint.text = tr("ui_select_start_01")
 	back_hint.text = tr("ui_select_back_01")
 	_selected_index = maxi(0, ProgressionManager.CHARACTER_ORDER.find(GameManager.selected_character_id))
+	_build_shop_button()
 	_build_roster_cards()
 	_refresh_selection()
+
+
+func _process(delta: float) -> void:
+	if _confirming and _confirm_timer > 0.0:
+		_confirm_timer -= delta
+		if _confirm_timer <= 0.0:
+			GameManager.start_stage_01(_chosen_id)
+
+
+func _build_shop_button() -> void:
+	var footer: HBoxContainer = $Margin/VBox/FooterRow as HBoxContainer
+	_shop_btn = Button.new()
+	_shop_btn.text = tr("ui_shop_open_tab_01")
+	_shop_btn.focus_mode = Control.FOCUS_NONE
+	_shop_btn.custom_minimum_size = Vector2(360.0, 52.0)
+	_shop_btn.add_theme_font_size_override(&"font_size", 22)
+	_shop_btn.pressed.connect(func() -> void:
+		if _confirming:
+			return
+		var chosen_id: String = ProgressionManager.CHARACTER_ORDER[_selected_index]
+		GameManager.go_to_village_shop(chosen_id)
+	)
+	footer.add_child(_shop_btn)
+	footer.move_child(_shop_btn, 1)
 
 
 func _build_roster_cards() -> void:
@@ -58,13 +88,17 @@ func _build_roster_cards() -> void:
 		vbox.add_child(name_lbl)
 
 		var lv_lbl: Label = Label.new()
-		lv_lbl.text = GameManager.format_line("ui_hud_lv_01", {"n": ProgressionManager.get_level(char_id)})
+		lv_lbl.text = "%s · %s" % [
+			GameManager.format_line("ui_hud_lv_01", {"n": ProgressionManager.get_level(char_id)}),
+			GameManager.format_line("ui_hud_gold_01", {"n": ProgressionManager.get_gold(char_id)}),
+		]
 		lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lv_lbl.add_theme_font_size_override("font_size", 22)
 		vbox.add_child(lv_lbl)
 
 		var click_btn: Button = Button.new()
 		click_btn.flat = true
+		click_btn.focus_mode = Control.FOCUS_NONE
 		click_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 		click_btn.pressed.connect(_on_card_clicked.bind(idx))
 		card.add_child(click_btn)
@@ -92,6 +126,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("p1_right") or event.is_action_pressed("ui_right"):
 		_selected_index = posmod(_selected_index + 1, ProgressionManager.CHARACTER_ORDER.size())
 		_refresh_selection()
+	elif event.is_action_pressed("p1_stats") or event.is_action_pressed("p1_special"):
+		var chosen_id: String = ProgressionManager.CHARACTER_ORDER[_selected_index]
+		GameManager.go_to_village_shop(chosen_id)
 	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("p1_attack"):
 		_confirm_selection()
 	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("p1_pause"):
@@ -115,12 +152,15 @@ func _refresh_selection() -> void:
 	var active_id: String = roster[_selected_index]
 	var active_res: CharacterStatsResource = ProgressionManager.get_character_resource(active_id)
 	var eff: Dictionary = ProgressionManager.get_effective_stats(active_id)
-	detail_name.text = "%s · %s" % [
+	var wpn: WeaponDataResource = ProgressionManager.get_equipped_weapon(active_id)
+	var wisp: ElementalWispResource = ProgressionManager.get_equipped_wisp(active_id)
+	detail_name.text = "%s · %s · %s" % [
 		tr(active_res.name_line_id),
 		GameManager.format_line("ui_hud_lv_01", {"n": int(eff["level"])}),
+		GameManager.format_line("ui_hud_gold_01", {"n": int(eff["gold"])}),
 	]
 	detail_name.add_theme_color_override("font_color", active_res.primary_color)
-	detail_role.text = tr(active_res.role_line_id)
+	detail_role.text = "%s   |   %s + %s" % [tr(active_res.role_line_id), tr(wpn.name_line_id), tr(wisp.name_line_id)]
 	detail_stats.text = "%s %d   %s %d   %s %d   %s %d   |   %s %d" % [
 		tr("ui_stat_str_01"), int(eff["str"]),
 		tr("ui_stat_def_01"), int(eff["def"]),
@@ -141,7 +181,8 @@ func _refresh_selection() -> void:
 
 func _confirm_selection() -> void:
 	_confirming = true
-	var chosen_id: String = ProgressionManager.CHARACTER_ORDER[_selected_index]
-	GameManager.selected_character_id = chosen_id
-	var timer: SceneTreeTimer = get_tree().create_timer(0.45)
-	timer.timeout.connect(func() -> void: GameManager.start_stage_01(chosen_id))
+	if _shop_btn != null:
+		_shop_btn.disabled = true
+	_chosen_id = ProgressionManager.CHARACTER_ORDER[_selected_index]
+	GameManager.selected_character_id = _chosen_id
+	_confirm_timer = 0.45

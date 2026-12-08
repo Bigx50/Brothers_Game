@@ -25,7 +25,6 @@ func request_token(enemy: FighterBase, target: FighterBase) -> bool:
 	for entry_variant: Variant in list:
 		var entry: Dictionary = entry_variant as Dictionary
 		if int(entry["enemy_id"]) == enemy_id:
-			entry["expires_at"] = _clock + token_timeout_sec
 			return true
 
 	if list.size() >= max_tokens_per_player:
@@ -38,6 +37,21 @@ func request_token(enemy: FighterBase, target: FighterBase) -> bool:
 	})
 	_grants[target_id] = list
 	return true
+
+
+func renew_token(enemy: FighterBase, target: FighterBase) -> bool:
+	if enemy == null or target == null or enemy.is_dead or target.is_dead:
+		return false
+	var target_id: int = target.get_instance_id()
+	var enemy_id: int = enemy.get_instance_id()
+	_prune_target(target_id)
+	var list: Array = _grants.get(target_id, []) as Array
+	for entry_variant: Variant in list:
+		var entry: Dictionary = entry_variant as Dictionary
+		if int(entry["enemy_id"]) == enemy_id:
+			entry["expires_at"] = _clock + token_timeout_sec
+			return true
+	return request_token(enemy, target)
 
 
 func release_token(enemy: FighterBase) -> void:

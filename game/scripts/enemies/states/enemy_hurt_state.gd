@@ -8,7 +8,10 @@ func enter(_payload: Dictionary = {}) -> void:
 	enemy.release_attack_token()
 	enemy.set_telegraph(0.0)
 	enemy.current_pose = "hurt"
-	enemy.play_anim("hurt_light", true)
+	var clip: String = "hurt_light"
+	if enemy.anim_player != null and not enemy.anim_player.has_animation(&"hurt_light") and enemy.anim_player.has_animation(&"hurt_stagger"):
+		clip = "hurt_stagger"
+	enemy.play_anim(clip, true)
 
 
 func physics_update(delta: float) -> void:

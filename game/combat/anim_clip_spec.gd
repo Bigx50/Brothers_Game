@@ -35,6 +35,28 @@ static func get_row_count(actor_spec: Dictionary) -> int:
 	return max_row + 1
 
 
+static func get_clip_timing(actor_id: String, clip_name: String) -> Dictionary:
+	var manifest: Dictionary = load_manifest()
+	var fps: float = float(manifest.get("fps", 12))
+	var step_sec: float = 1.0 / maxf(1.0, fps)
+	var actors: Dictionary = manifest.get("actors", {}) as Dictionary
+	var actor_spec: Dictionary = actors.get(actor_id, {}) as Dictionary
+	var clips: Dictionary = actor_spec.get("clips", {}) as Dictionary
+	var clip_spec: Dictionary = clips.get(clip_name, {}) as Dictionary
+	var frames: int = maxi(1, int(clip_spec.get("frames", 1)))
+	var hb: Array = clip_spec.get("hitbox_frames", []) as Array
+	var first_hb: int = int(hb[0]) if not hb.is_empty() else 1
+	var last_hb: int = int(hb[hb.size() - 1]) if not hb.is_empty() else first_hb
+	var active_frames: int = maxi(1, (last_hb - first_hb) + 1)
+	var recov_frames: int = maxi(1, frames - (last_hb + 1))
+	return {
+		"windup_sec": float(first_hb) * step_sec,
+		"active_sec": float(active_frames) * step_sec,
+		"recovery_sec": float(recov_frames) * step_sec,
+		"total_sec": float(frames) * step_sec,
+	}
+
+
 static func build_animation_library(actor_id: String, manifest: Dictionary = {}) -> AnimationLibrary:
 	var data: Dictionary = manifest if not manifest.is_empty() else load_manifest()
 	var fps: float = float(data.get("fps", 12))

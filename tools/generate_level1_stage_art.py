@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generate Level 1 (Bamboo Hollow) Hmong Southeast Asian highland parallax & prop PNGs.
+"""Process painted Stage 1 Bamboo Hollow parallax masters + generate cel props, hazards & VFX sprites.
 
-Uses exact Section 2.1 palette tokens from docs/plans/level1_art_animation_plan.md
-with dark charcoal-brown #1E1918 comic ink outlines (never pure #000000).
+Uses painted masters in docs/art_refs/stage1/ (Track A) with clean white-key alpha extraction,
+seamless horizontal cross-fade tiling, and proper Image.alpha_composite blending.
 
 Usage:
     python3 tools/generate_level1_stage_art.py
@@ -14,196 +14,148 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+from collections import deque
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT / "docs" / "art_refs" / "stage1"
 STAGE_DIR = ROOT / "game" / "art" / "stages" / "stage_01_bamboo"
 PROPS_DIR = ROOT / "game" / "art" / "props" / "stage_01"
+SHARED_DIR = ROOT / "game" / "art" / "shared"
+VFX_DIR = ROOT / "game" / "art" / "vfx"
 
-# Section 2.1 Level 1 Color Palette Tokens
 INK = (30, 25, 24, 255)                 # #1E1918
-SKY_ZENITH = (91, 155, 213, 255)        # #5B9BD5
-SKY_HORIZON = (224, 232, 206, 255)
-MOUNTAIN_MIST = (142, 184, 178, 255)    # #8EB8B2
-MOUNTAIN_FAR = (114, 158, 154, 255)
-BAMBOO_FAR = (63, 106, 78, 255)         # #3F6A4E (cool sage/teal bias so PaChai pops)
 BAMBOO_NEAR = (90, 125, 67, 255)        # #5A7D43
-SOIL_LATERITE = (184, 111, 75, 255)     # #B86F4B
 SOIL_SHADOW = (122, 67, 46, 255)        # #7A432E
 TIMBER_VILLAGE = (107, 76, 53, 255)     # #6B4C35
-SUNBEAM_GOLD = (255, 230, 153, 62)      # #FFE699 ~24% alpha
 PAJ_RED = (201, 59, 59, 255)            # #C93B3B
 PAJ_TEAL = (46, 139, 132, 255)          # #2E8B84
 CREAM = (244, 236, 216, 255)
 
 
-def lerp_col(a: tuple[int, int, int, int], b: tuple[int, int, int, int], t: float) -> tuple[int, int, int, int]:
-    return (
-        int(a[0] + (b[0] - a[0]) * t),
-        int(a[1] + (b[1] - a[1]) * t),
-        int(a[2] + (b[2] - a[2]) * t),
-        255,
-    )
+def make_seamless_horizontal(img: Image.Image, blend_w: int = 120) -> Image.Image:
+    """Cross-fade left/right seam so Parallax2D repeat_size tiles seamlessly."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    out = rgba.copy()
+    left_strip = rgba.crop((0, 0, blend_w, h))
+    right_strip = rgba.crop((w - blend_w, 0, w, h))
+    # Build smooth linear horizontal alpha ramp
+    mask = Image.new("L", (blend_w, h), 0)
+    md = ImageDraw.Draw(mask)
+    for x in range(blend_w):
+        md.line((x, 0, x, h), fill=int(255 * (x / max(1, blend_w - 1))))
+    # Blend left_strip onto right edge so right edge matches left edge cleanly
+    blended_right = Image.composite(left_strip, right_strip, mask)
+    out.paste(blended_right, (w - blend_w, 0))
+    return out
 
 
-def gen_sky_highlands() -> None:
-    w, h = 1920, 720
-    img = Image.new("RGBA", (w, h), SKY_ZENITH)
-    d = ImageDraw.Draw(img)
-    for y in range(h):
-        t = y / float(h)
-        d.line((0, y, w, y), fill=lerp_col(SKY_ZENITH, SKY_HORIZON, t * t * 0.85 + t * 0.15))
-    # Warm golden-hour sun glow
-    for r, a in ((220, 32), (140, 52), (72, 90)):
-        d.ellipse((1520 - r, 150 - r, 1520 + r, 150 + r), fill=(255, 236, 172, a))
-    # Soft cartoon highland clouds
-    for cx, cy, rx, ry in ((280, 150, 150, 42), (760, 110, 180, 46), (1180, 175, 130, 36), (1710, 125, 140, 38)):
-        d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=(250, 248, 240, 195))
-        d.ellipse((cx - rx * 0.6, cy - ry * 1.35, cx + rx * 0.45, cy + ry * 0.5), fill=(255, 252, 246, 210))
-    img.save(STAGE_DIR / "sky_highlands.png")
+def key_out_white_bg(img: Image.Image, flood_only: bool = True, threshold: int = 236) -> Image.Image:
+    """Remove solid white (#FFFFFF) background cleanly with soft anti-aliased edge alpha."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+
+    def is_white(c: tuple[int, int, int, int]) -> bool:
+        return c[0] >= threshold and c[1] >= threshold and c[2] >= threshold
+
+    if flood_only:
+        visited = bytearray(w * h)
+        q: deque[tuple[int, int]] = deque()
+        for x in range(w):
+            if is_white(px[x, 0]):
+                visited[x] = 1
+                q.append((x, 0))
+        while q:
+            x, y = q.popleft()
+            px[x, y] = (0, 0, 0, 0)
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < w and 0 <= ny < h:
+                    idx = ny * w + nx
+                    if not visited[idx] and is_white(px[nx, ny]):
+                        visited[idx] = 1
+                        q.append((nx, ny))
+    else:
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                lum = (r + g + b) // 3
+                sat = max(r, g, b) - min(r, g, b)
+                if lum >= threshold and sat <= 24:
+                    px[x, y] = (0, 0, 0, 0)
+                elif lum >= threshold - 26 and sat <= 28:
+                    # Soft edge transition to avoid white halo fringe
+                    alpha = int(255 * (1.0 - (lum - (threshold - 26)) / 26.0))
+                    px[x, y] = (r, g, b, max(0, min(255, alpha)))
+    return rgba
 
 
-def gen_karst_mountains() -> None:
-    w, h = 1920, 720
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # Far misty Laos/Thailand limestone karst peaks
-    far_pts: list[tuple[float, float]] = [(0, h)]
-    for x in range(0, w + 40, 40):
-        peak = 260 + math.sin(x * 0.0055) * 95 + math.cos(x * 0.013) * 55
-        far_pts.append((x, peak))
-    far_pts.append((w, h))
-    d.polygon(far_pts, fill=MOUNTAIN_FAR)
+def process_painted_layers() -> None:
+    # 1. Sky (1920x720 seamless)
+    with Image.open(SRC_DIR / "sky_highlands_src.jpg") as src:
+        sky = make_seamless_horizontal(src.resize((1920, 720), Image.Resampling.LANCZOS), 140)
+        sky.save(STAGE_DIR / "sky_highlands.png")
 
-    # Nearer misty karst ridge with valley haze
-    near_pts: list[tuple[float, float]] = [(0, h)]
-    for x in range(0, w + 40, 40):
-        peak = 365 + math.sin(x * 0.007 + 1.4) * 78 + math.cos(x * 0.017) * 40
-        near_pts.append((x, peak))
-    near_pts.append((w, h))
-    d.polygon(near_pts, fill=MOUNTAIN_MIST)
-    # Mist ribbon along base
-    for y in range(470, h):
-        a = int(min(115, (y - 470) * 0.5))
-        d.line((0, y, w, y), fill=(210, 228, 220, a))
-    img.save(STAGE_DIR / "karst_mountains_mist.png")
+    # 2. Misty Laos/Thailand Karst Mountains (1920x720 cutout)
+    with Image.open(SRC_DIR / "karst_mountains_src.jpg") as src:
+        karst = key_out_white_bg(src.resize((1920, 720), Image.Resampling.LANCZOS), flood_only=True, threshold=236)
+        karst = make_seamless_horizontal(karst, 110)
+        karst.save(STAGE_DIR / "karst_mountains_mist.png")
 
+    # 3. Hmong Highland Timber Village Terraces (1920x720 cutout)
+    with Image.open(SRC_DIR / "hmong_village_src.jpg") as src:
+        vil = key_out_white_bg(src.resize((1920, 720), Image.Resampling.LANCZOS), flood_only=True, threshold=236)
+        vil = make_seamless_horizontal(vil, 100)
+        vil.save(STAGE_DIR / "village_terraces_bg.png")
 
-def gen_village_terraces() -> None:
-    w, h = 1920, 720
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # Tiered green highland hills (terraced agriculture)
-    for tier, (base_y, col) in enumerate(((430, (78, 126, 94, 255)), (500, (68, 114, 78, 255)), (565, (58, 102, 68, 255)))):
-        pts: list[tuple[float, float]] = [(0, h)]
-        for x in range(0, w + 40, 40):
-            pts.append((x, base_y + math.sin(x * 0.0065 + tier * 1.6) * 28))
-        pts.append((w, h))
-        d.polygon(pts, fill=col)
+    # 4. Cool-Sage Organic Bamboo Grove Mid (1920x740 full white-key cutout — crisp stalks, no ghosting)
+    with Image.open(SRC_DIR / "bamboo_grove_src.jpg") as src:
+        mid = key_out_white_bg(src.resize((1920, 740), Image.Resampling.LANCZOS), flood_only=False, threshold=234)
+        mid.save(STAGE_DIR / "bamboo_grove_mid.png")
 
-    # Traditional Hmong split-wood timber highland homes + rising hearth smoke
-    for hx, hy, sc in ((270, 465, 1.0), (540, 488, 0.85), (1080, 472, 1.05), (1490, 492, 0.9)):
-        bw, bh = int(112 * sc), int(56 * sc)
-        # Timber walls
-        d.rectangle((hx, hy, hx + bw, hy + bh), fill=TIMBER_VILLAGE, outline=INK, width=2)
-        for px in range(hx + 14, hx + bw, 14):
-            d.line((px, hy, px, hy + bh), fill=(76, 52, 36, 255), width=2)
-        # Sloped shingle/thatch roof
-        d.polygon([(hx - 16, hy + 4), (hx + bw // 2, hy - int(36 * sc)), (hx + bw + 16, hy + 4)], fill=(86, 66, 48, 255), outline=INK)
-        # Subtle paj ntaub red/teal banner under eaves
-        d.rectangle((hx + 10, hy + 4, hx + bw - 10, hy + 11), fill=PAJ_RED)
-        for dx in range(hx + 14, hx + bw - 14, 14):
-            d.rectangle((dx, hy + 5, dx + 6, hy + 10), fill=PAJ_TEAL)
-        # Gentle hearth smoke wisps
-        for si in range(3):
-            sx = hx + bw - 22 + si * 8
-            sy = hy - int(44 * sc) - si * 24
-            d.ellipse((sx - 12 - si * 4, sy - 9, sx + 12 + si * 4, sy + 9), fill=(238, 240, 236, 115 - si * 25))
-    img.save(STAGE_DIR / "village_terraces_bg.png")
+        # 5. Foreground Framing Silhouettes (1920x360 dark lush fronds framing bottom lip & outer corners)
+        fg_src = mid.crop((0, 0, 1920, 360)).resize((1920, 360), Image.Resampling.LANCZOS)
+        fg = Image.new("RGBA", (1920, 360), (0, 0, 0, 0))
+        fpx = fg_src.load()
+        opx = fg.load()
+        for y in range(360):
+            # Smooth vertical fade-in near bottom edge so center combat lane stays 100% readable
+            lip_fade = max(0.0, min(1.0, (y - 210) / 110.0))
+            for x in range(1920):
+                corner_fade = max(0.0, 1.0 - x / 220.0) if x < 220 else (max(0.0, (x - 1700) / 220.0) if x > 1700 else 0.0)
+                mask_w = max(lip_fade, corner_fade * max(0.0, (y - 60) / 260.0))
+                a = fpx[x, y][3]
+                if a > 25 and mask_w > 0.02:
+                    opx[x, y] = (20, 38, 26, int(min(215, a * mask_w * 0.92)))
+        fg = fg.filter(ImageFilter.GaussianBlur(radius=1.4))
+        fg.save(STAGE_DIR / "bamboo_canopy_fg.png")
+
+    # 6. Hand-painted Red-Ochre Laterite Trail Ground (1920x520 seamless)
+    with Image.open(SRC_DIR / "laterite_trail_src.jpg") as src:
+        trail = make_seamless_horizontal(src.resize((1920, 520), Image.Resampling.LANCZOS), 140)
+        trail.save(STAGE_DIR / "laterite_trail_ground.png")
 
 
-def gen_bamboo_mid() -> None:
-    w, h = 1920, 740
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # Cool sage/teal bamboo stalks (#3F6A4E) so green PaChai pops crisply!
-    x = 24
-    idx = 0
-    while x < w:
-        bw = 18 + (idx % 3) * 6
-        col = BAMBOO_FAR if idx % 2 == 0 else (72, 118, 86, 255)
-        d.rectangle((x, 0, x + bw, h), fill=col, outline=INK, width=2)
-        for ny in range(70 + (idx % 3) * 20, h, 96):
-            d.line((x - 2, ny, x + bw + 2, ny), fill=INK, width=3)
-            # Bamboo leaves
-            if (ny + idx) % 2 == 0:
-                d.polygon([(x + bw, ny), (x + bw + 36, ny - 14), (x + bw + 26, ny + 4)], fill=(52, 92, 66, 235), outline=INK)
-        x += 82 + ((idx * 41) % 68)
-        idx += 1
-    # Diagonal warm sunbeam shafts
-    for sx in (260, 880, 1480):
-        d.polygon([(sx, 0), (sx + 180, 0), (sx + 340, h), (sx + 120, h)], fill=SUNBEAM_GOLD)
-    img.save(STAGE_DIR / "bamboo_grove_mid.png")
-
-
-def gen_bamboo_fg() -> None:
-    w, h = 1920, 360
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # Out-of-focus dark foreground bamboo/fern silhouettes framing bottom corners
-    dark_fern = (28, 46, 34, 215)
-    for fx in (0, 190, 860, 1520, 1740):
-        for k in range(4):
-            bx = fx + k * 34
-            d.polygon([(bx, h), (bx + 24, h - 180 - (k % 2) * 50), (bx + 46, h)], fill=dark_fern)
-    img.save(STAGE_DIR / "bamboo_canopy_fg.png")
-
-
-def gen_laterite_trail() -> None:
-    # Seamless 1920x520 red-ochre highland laterite dirt path + upper/lower grass borders
-    w, h = 1920, 520
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    # Upper mossy bank (#5A7D43 near bamboo edge)
-    d.rectangle((0, 0, w, 72), fill=BAMBOO_NEAR)
-    d.rectangle((0, 56, w, 78), fill=SOIL_SHADOW)
-    # Main walkable red-ochre laterite path (#B86F4B)
-    d.rectangle((0, 74, w, 444), fill=SOIL_LATERITE)
-    # Subtle sunlit wheel/foot path highlight
-    d.rectangle((0, 170, w, 348), fill=(198, 126, 86, 255))
-    # Exposed roots, mossy stepping stones, trail depth shading
-    for sx in range(90, w, 240):
-        d.ellipse((sx, 94, sx + 56, 118), fill=(116, 118, 108, 255), outline=INK, width=2)
-        d.ellipse((sx + 110, 386, sx + 180, 416), fill=SOIL_SHADOW)
-        d.line((sx + 40, 72, sx + 74, 102), fill=TIMBER_VILLAGE, width=6)
-    # Lower border edge & wild ferns
-    d.rectangle((0, 440, w, 456), fill=SOIL_SHADOW)
-    d.rectangle((0, 452, w, h), fill=(46, 74, 42, 255))
-    d.line((0, 444, w, 444), fill=INK, width=4)
-    img.save(STAGE_DIR / "laterite_trail_ground.png")
-
-
-def gen_props_and_landmarks() -> None:
-    # 1. Destructible Kawm Basket (2-frame wobble + 1 broken = 3x1 sheet of 140x150)
+def gen_props_hazards_and_vfx() -> None:
+    # Destructible Kawm Basket (3x1 sheet of 140x150, 2x supersampled)
     kb = Image.new("RGBA", (420, 150), (0, 0, 0, 0))
     kd = ImageDraw.Draw(kb)
     for fi, tilt in enumerate((0, 8)):
         ox = fi * 140 + 70 + tilt
-        kd.polygon([(ox - 34, 42), (ox + 34, 42), (ox + 22, 134), (ox - 22, 134)], fill=(186, 144, 82, 255), outline=INK)
+        kd.polygon([(ox - 34, 42), (ox + 34, 42), (ox + 22, 134), (ox - 22, 134)], fill=(192, 148, 84, 255), outline=INK)
         for wy in range(56, 130, 16):
             kd.line((ox - 28, wy, ox + 28, wy), fill=TIMBER_VILLAGE, width=3)
         kd.rectangle((ox - 36, 36, ox + 36, 48), fill=TIMBER_VILLAGE, outline=INK, width=3)
-        # Subtle paj ntaub woven red/teal band
         kd.rectangle((ox - 30, 62, ox + 30, 72), fill=PAJ_RED, outline=INK, width=2)
         kd.rectangle((ox - 12, 63, ox + 12, 71), fill=PAJ_TEAL)
-    # Frame 2: broken splinters
     ox = 2 * 140 + 70
     for sx, sy, w_, h_ in ((-34, 114, 38, 12), (4, 122, 42, 12), (-16, 102, 34, 10)):
         kd.rectangle((ox + sx, sy, ox + sx + w_, sy + h_), fill=(186, 144, 82, 255), outline=INK, width=2)
     kb.save(PROPS_DIR / "kawm_basket_sheet.png")
 
-    # 2. Destructible Mountain Market Wood Crate (3x1 sheet of 140x150)
+    # Destructible Wood Crate (3x1 sheet of 140x150)
     wc = Image.new("RGBA", (420, 150), (0, 0, 0, 0))
     wd = ImageDraw.Draw(wc)
     for fi, tilt in enumerate((0, -8)):
@@ -217,19 +169,18 @@ def gen_props_and_landmarks() -> None:
         wd.rectangle((ox + sx, sy, ox + sx + w_, sy + h_), fill=TIMBER_VILLAGE, outline=INK, width=2)
     wc.save(PROPS_DIR / "wood_crate_sheet.png")
 
-    # 3. Zone 1 Landmark: Wooden Hmong Village Gateposts w/ Paj Ntaub Pennant Cloth (360x280)
+    # Zone 1 Landmark: Wooden Hmong Village Gateposts w/ Paj Ntaub Pennant
     vg = Image.new("RGBA", (360, 280), (0, 0, 0, 0))
     vd = ImageDraw.Draw(vg)
     vd.rectangle((36, 42, 66, 272), fill=TIMBER_VILLAGE, outline=INK, width=3)
     vd.rectangle((294, 42, 324, 272), fill=TIMBER_VILLAGE, outline=INK, width=3)
     vd.rectangle((20, 36, 340, 64), fill=TIMBER_VILLAGE, outline=INK, width=3)
-    # Geometric red/teal paj ntaub pennant banner
     vd.rectangle((70, 64, 290, 102), fill=PAJ_RED, outline=INK, width=3)
     for gx in range(84, 278, 28):
         vd.polygon([(gx, 83), (gx + 10, 70), (gx + 20, 83), (gx + 10, 96)], fill=PAJ_TEAL, outline=CREAM)
     vg.save(PROPS_DIR / "village_gate_paj_ntaub.png")
 
-    # 4. Zone 2 Landmark: Mossy Stone Spirit Marker w/ Bamboo & Incense Offerings (180x220)
+    # Zone 2 Landmark: Mossy Stone Spirit Marker w/ Bamboo & Incense
     sm = Image.new("RGBA", (180, 220), (0, 0, 0, 0))
     smd = ImageDraw.Draw(sm)
     smd.rounded_rectangle((46, 56, 134, 206), radius=24, fill=(116, 124, 116, 255), outline=INK, width=3)
@@ -240,63 +191,112 @@ def gen_props_and_landmarks() -> None:
         smd.ellipse((ix - 3, 142, ix + 3, 148), fill=(255, 220, 120, 255))
     sm.save(PROPS_DIR / "spirit_marker.png")
 
-    # 5. Zone 3 Landmark: Weathered Timber Creek Footbridge (420x420)
+    # Zone 3 Landmark: Weathered Timber Creek Footbridge
     br = Image.new("RGBA", (420, 420), (0, 0, 0, 0))
     bd = ImageDraw.Draw(br)
-    # Mountain creek stream flowing beneath
     bd.polygon([(140, 0), (290, 0), (245, 420), (95, 420)], fill=(72, 146, 162, 230), outline=INK)
     for wy in range(28, 400, 56):
-        bd.line((150, wy, 230, wy + 12), fill=(190, 232, 238, 180), width=4)
-    # Timber bridge planks spanning across creek
+        bd.line((150, wy, 230, wy + 12), fill=(190, 232, 238, 195), width=4)
     bd.rectangle((24, 52, 396, 372), fill=TIMBER_VILLAGE, outline=INK, width=4)
     for px in range(54, 384, 34):
         bd.line((px, 54, px, 370), fill=INK, width=3)
-    # Low rope & timber side rails
     bd.rectangle((20, 40, 400, 56), fill=(138, 102, 68, 255), outline=INK, width=3)
     bd.rectangle((20, 366, 400, 382), fill=(138, 102, 68, 255), outline=INK, width=3)
     br.save(PROPS_DIR / "timber_bridge.png")
 
-    # 6. Zone 4 Landmark: Sunlit Bamboo-Ring Boss Clearing Decal (760x320)
+    # Zone 4 Landmark: Circular Sunlit Boss Clearing Ring (alpha composited cleanly)
     cl = Image.new("RGBA", (760, 320), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cl)
-    cd.ellipse((18, 18, 742, 302), fill=(255, 230, 153, 52), outline=(122, 67, 46, 175), width=8)
-    cd.ellipse((86, 52, 674, 268), fill=(255, 236, 172, 42))
+    layer1 = Image.new("RGBA", (760, 320), (0, 0, 0, 0))
+    ImageDraw.Draw(layer1).ellipse((18, 18, 742, 302), fill=(255, 230, 153, 52), outline=(122, 67, 46, 175), width=8)
+    layer2 = Image.new("RGBA", (760, 320), (0, 0, 0, 0))
+    ImageDraw.Draw(layer2).ellipse((86, 52, 674, 268), fill=(255, 236, 172, 42))
+    cl = Image.alpha_composite(cl, layer1)
+    cl = Image.alpha_composite(cl, layer2)
     cl.save(PROPS_DIR / "boss_clearing_ring.png")
 
+    # Hazard 1: Falling Bamboo Snare Log (210x44)
+    hb = Image.new("RGBA", (210, 44), (0, 0, 0, 0))
+    hbd = ImageDraw.Draw(hb)
+    hbd.rounded_rectangle((6, 8, 204, 36), radius=10, fill=(96, 140, 70, 255), outline=INK, width=3)
+    for nx in (56, 110, 162):
+        hbd.line((nx, 8, nx, 36), fill=INK, width=4)
+    hbd.line((12, 14, 196, 14), fill=(198, 224, 146, 200), width=3)
+    hb.save(SHARED_DIR / "hazard_bamboo_log.png")
 
-def gen_atmosphere_textures() -> None:
-    shared_dir = ROOT / "game" / "art" / "shared"
-    shared_dir.mkdir(parents=True, exist_ok=True)
+    # Hazard 2: Rolling Mossy Creek Log (84x84 circular cross-section)
+    rl = Image.new("RGBA", (84, 84), (0, 0, 0, 0))
+    rld = ImageDraw.Draw(rl)
+    rld.ellipse((6, 6, 78, 78), fill=TIMBER_VILLAGE, outline=INK, width=4)
+    rld.ellipse((16, 16, 68, 68), fill=(168, 126, 82, 255), outline=INK, width=3)
+    rld.ellipse((28, 28, 56, 56), outline=TIMBER_VILLAGE, width=3)
+    rld.arc((8, 8, 76, 76), 190, 320, fill=BAMBOO_NEAR, width=7)
+    rl.save(SHARED_DIR / "hazard_rolling_log.png")
 
-    # Diagonal golden-hour canopy sunbeam shafts (#FFE699 at ~20% opacity)
+    # Diagonal golden-hour sunbeams (properly alpha-composited)
     sb = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
-    sbd = ImageDraw.Draw(sb)
-    for sx, top_w, bot_w, alpha in (
-        (140, 180, 320, 44),
-        (560, 220, 380, 52),
-        (1060, 190, 340, 46),
-        (1480, 240, 400, 54),
-    ):
-        sbd.polygon(
-            [(sx, 0), (sx + top_w, 0), (sx + bot_w + 340, 1080), (sx + 220, 1080)],
-            fill=(255, 230, 153, alpha),
-        )
+    for sx, top_w, bot_w, alpha in ((140, 180, 320, 42), (560, 220, 380, 48), (1060, 190, 340, 42), (1480, 240, 400, 50)):
+        shaft = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+        ImageDraw.Draw(shaft).polygon([(sx, 0), (sx + top_w, 0), (sx + bot_w + 340, 1080), (sx + 220, 1080)], fill=(255, 230, 153, alpha))
+        sb = Image.alpha_composite(sb, shaft)
     sb.save(STAGE_DIR / "sunbeam_shafts.png")
 
-    # Soft golden pollen / bamboo leaf particle sprite (32x32)
+    # Particle textures
     pl = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     pld = ImageDraw.Draw(pl)
-    pld.ellipse((4, 4, 28, 28), fill=(255, 230, 153, 85))
+    pld.ellipse((4, 4, 28, 28), fill=(255, 230, 153, 80))
     pld.polygon([(6, 18), (18, 6), (26, 14), (14, 26)], fill=(255, 236, 170, 235), outline=(122, 92, 38, 180))
-    pl.save(shared_dir / "particle_pollen_leaf.png")
+    pl.save(SHARED_DIR / "particle_pollen_leaf.png")
 
-    # Soft circular hearth smoke puff sprite (48x48)
-    sm = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
-    smd = ImageDraw.Draw(sm)
-    smd.ellipse((4, 4, 44, 44), fill=(242, 244, 240, 72))
-    smd.ellipse((10, 10, 38, 38), fill=(248, 249, 246, 140))
-    smd.ellipse((15, 14, 33, 32), fill=(255, 255, 252, 185))
-    sm.save(shared_dir / "particle_smoke_puff.png")
+    smk = Image.new("RGBA", (48, 48), (0, 0, 0, 0))
+    smkd = ImageDraw.Draw(smk)
+    smkd.ellipse((4, 4, 44, 44), fill=(242, 244, 240, 72))
+    smkd.ellipse((10, 10, 38, 38), fill=(248, 249, 246, 140))
+    smkd.ellipse((15, 14, 33, 32), fill=(255, 255, 252, 185))
+    smk.save(SHARED_DIR / "particle_smoke_puff.png")
+
+    # Sprite-backed cel VFX sheets in game/art/vfx/
+    VFX_DIR.mkdir(parents=True, exist_ok=True)
+    # 1. Hit Spark 4-frame sheet (4x1 of 140x140)
+    hs = Image.new("RGBA", (560, 140), (0, 0, 0, 0))
+    hsd = ImageDraw.Draw(hs)
+    for fi in range(4):
+        cx, cy = fi * 140 + 70, 70
+        rad = 26 + fi * 12
+        inner = rad * (0.45 if fi < 2 else 0.62)
+        alpha = int(255 * (1.0 - fi * 0.22))
+        pts = []
+        for i in range(16):
+            ang = math.tau * i / 16.0 + fi * 0.14
+            r = rad * (1.22 if i % 4 == 0 else 1.0) if i % 2 == 0 else inner
+            pts.append((cx + math.cos(ang) * r, cy + math.sin(ang) * r))
+        hsd.polygon(pts, fill=(255, 140, 36, alpha), outline=(30, 25, 24, alpha))
+        if fi < 3:
+            hsd.ellipse((cx - inner * 0.72, cy - inner * 0.72, cx + inner * 0.72, cy + inner * 0.72), fill=(255, 244, 184, alpha))
+    hs.save(VFX_DIR / "hit_spark_sheet.png")
+
+    # 2. Dust Puff 5-frame sheet (5x1 of 140x100)
+    dp = Image.new("RGBA", (700, 100), (0, 0, 0, 0))
+    dpd = ImageDraw.Draw(dp)
+    for fi in range(5):
+        cx, cy = fi * 140 + 70, 68
+        spread = 10 + fi * 10
+        rad = max(7, 20 - fi * 2)
+        alpha = int(235 * (1.0 - fi * 0.18))
+        for ox, oy in ((-spread, -fi * 5), (spread, -fi * 5), (0, -6 - fi * 6)):
+            dpd.ellipse((cx + ox - rad, cy + oy - rad, cx + ox + rad, cy + oy + rad), fill=(198, 134, 92, alpha), outline=(30, 25, 24, alpha), width=3)
+            dpd.ellipse((cx + ox - rad * 0.65, cy + oy - rad * 0.75, cx + ox + rad * 0.55, cy + oy + rad * 0.35), fill=(240, 208, 168, alpha))
+    dp.save(VFX_DIR / "dust_puff_sheet.png")
+
+    # 3. Ground Crack sprite (220x100)
+    gc = Image.new("RGBA", (220, 100), (0, 0, 0, 0))
+    gcd = ImageDraw.Draw(gc)
+    gcd.ellipse((54, 28, 166, 72), fill=(122, 67, 46, 195), outline=INK, width=3)
+    gcd.ellipse((86, 40, 134, 60), fill=(30, 25, 24, 215))
+    for tx, ty in ((204, 54), (16, 46), (176, 78), (40, 74), (168, 24), (50, 26)):
+        mx, my = (110 + tx) // 2, (50 + ty) // 2 + (5 if tx > 110 else -5)
+        gcd.line((110, 50, mx, my, tx, ty), fill=(122, 67, 46, 230), width=7)
+        gcd.line((110, 50, mx, my, tx, ty), fill=INK, width=3)
+    gc.save(VFX_DIR / "ground_crack.png")
 
 
 def main() -> int:
@@ -321,30 +321,32 @@ def main() -> int:
         "timber_bridge.png",
         "boss_clearing_ring.png",
     )
-    shared_dir = ROOT / "game" / "art" / "shared"
-    expected_particles = ("particle_pollen_leaf.png", "particle_smoke_puff.png")
+    expected_shared = (
+        "particle_pollen_leaf.png",
+        "particle_smoke_puff.png",
+        "hazard_bamboo_log.png",
+        "hazard_rolling_log.png",
+    )
+    expected_vfx = ("hit_spark_sheet.png", "dust_puff_sheet.png", "ground_crack.png")
 
     if args.check:
         missing = [str(STAGE_DIR / f) for f in expected_stage if not (STAGE_DIR / f).exists()]
         missing += [str(PROPS_DIR / f) for f in expected_props if not (PROPS_DIR / f).exists()]
-        missing += [str(shared_dir / f) for f in expected_particles if not (shared_dir / f).exists()]
+        missing += [str(SHARED_DIR / f) for f in expected_shared if not (SHARED_DIR / f).exists()]
+        missing += [str(VFX_DIR / f) for f in expected_vfx if not (VFX_DIR / f).exists()]
         if missing:
-            print("MISSING STAGE ART:", missing, file=sys.stderr)
+            print("MISSING STAGE/VFX ART:", missing, file=sys.stderr)
             return 1
-        print(f"OK: Verified {len(expected_stage)} Stage 1 layers + {len(expected_props)} highland props + {len(expected_particles)} particle sprites.")
+        print(f"OK: Verified {len(expected_stage)} Stage 1 layers, {len(expected_props)} props, {len(expected_shared)} shared/hazard sprites, and {len(expected_vfx)} VFX sheets.")
         return 0
 
     STAGE_DIR.mkdir(parents=True, exist_ok=True)
     PROPS_DIR.mkdir(parents=True, exist_ok=True)
-    gen_sky_highlands()
-    gen_karst_mountains()
-    gen_village_terraces()
-    gen_bamboo_mid()
-    gen_bamboo_fg()
-    gen_laterite_trail()
-    gen_props_and_landmarks()
-    gen_atmosphere_textures()
-    print(f"Generated Stage 1 Bamboo Hollow parallax art in {STAGE_DIR} and highland props in {PROPS_DIR}.")
+    SHARED_DIR.mkdir(parents=True, exist_ok=True)
+    VFX_DIR.mkdir(parents=True, exist_ok=True)
+    process_painted_layers()
+    gen_props_hazards_and_vfx()
+    print(f"Processed painted Stage 1 layers into {STAGE_DIR} and generated props/hazards/VFX.")
     return 0
 
 

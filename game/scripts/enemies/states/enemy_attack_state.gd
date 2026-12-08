@@ -18,6 +18,8 @@ func enter(_payload: Dictionary = {}) -> void:
 	_hitbox_on = false
 	_projectile_fired = false
 	enemy.face_target()
+	if enemy.token_manager != null and enemy.target_player != null:
+		enemy.token_manager.renew_token(enemy, enemy.target_player)
 	enemy.current_pose = "attack"
 	enemy.hitbox.deactivate()
 	if not _attack.attack_id.is_empty():

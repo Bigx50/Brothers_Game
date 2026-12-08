@@ -119,6 +119,7 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 		if not _reward_emitted and archetype != null:
 			_reward_emitted = true
 			CombatEventBus.enemy_defeated.emit(archetype.xp_reward, archetype.score_reward)
+			_spawn_boss_loot()
 		_emit_boss_hud(false)
 		state_machine.transition_to("defeat")
 		defeated.emit(self)
@@ -132,6 +133,12 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 			anim_player.speed_scale = 1.15
 		_emit_boss_hud(true)
 		state_machine.transition_to("enrage")
+		return
+
+	# Preserve 2.0s dizzy/grabbable punish window across light combo hits so players can complete combos or throw
+	if is_dizzy and not attack.is_special and not attack.causes_knockdown and attack.launch_z_velocity <= 0.0:
+		play_anim("hurt_armor", true)
+		_emit_boss_hud(true)
 		return
 
 	# Super-armor flinch (hurt_armor) on light non-finisher hits unless dizzy
@@ -148,7 +155,6 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 
 	is_dizzy = false
 	hitstun_timer = attack.hitstun_sec
-	play_anim("hurt_stagger", true)
 	state_machine.transition_to("hurt")
 	_emit_boss_hud(true)
 
@@ -156,3 +162,22 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 func _emit_boss_hud(visible_state: bool) -> void:
 	var name_id: String = archetype.display_name_id if archetype != null else "ui_hud_boss_troll_01"
 	CombatEventBus.boss_hud_updated.emit(visible_state, name_id, current_hp, max_hp)
+
+
+func _spawn_boss_loot() -> void:
+	if get_parent() == null:
+		return
+	var lo: float = stage_min_x + 24.0
+	var hi: float = stage_max_x - 24.0
+	for i: int in range(6):
+		var coin: GoldCoinPickup = GOLD_COIN_SCENE.instantiate() as GoldCoinPickup
+		coin.global_position = Vector2(clampf(global_position.x, lo, hi), clampf(global_position.y, lane_min_y, lane_max_y))
+		get_parent().add_child(coin)
+		var ang: float = (float(i) / 6.0) * TAU
+		coin.setup(15, Vector2(cos(ang) * 145.0, sin(ang) * 48.0), lo, hi)
+	var owner_id: String = target_player.character_id if (target_player != null and is_instance_valid(target_player)) else GameManager.selected_character_id
+	if not ProgressionManager.has_weapon(owner_id, "troll_root_club") and not _has_pending_weapon_drop("troll_root_club"):
+		var wdrop: WeaponPickup = WEAPON_DROP_SCENE.instantiate() as WeaponPickup
+		wdrop.weapon_id = "troll_root_club"
+		wdrop.global_position = Vector2(clampf(global_position.x - 48.0, lo, hi), clampf(global_position.y + 12.0, lane_min_y, lane_max_y))
+		get_parent().add_child(wdrop)

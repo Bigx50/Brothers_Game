@@ -27,7 +27,7 @@ height = 88.0
 size = Vector2(210, 88)
 
 [sub_resource type="RectangleShape2D" id="hurtbox_shape"]
-size = Vector2(150, 290)
+size = Vector2(150, 300)
 
 [node name="ForestTrollBoss" type="CharacterBody2D"]
 script = ExtResource("1_boss")
@@ -67,7 +67,7 @@ script = ExtResource("7_hurtbox")
 z_max = 185.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/Hurtbox"]
-position = Vector2(0, -175)
+position = Vector2(0, -96)
 shape = SubResource("hurtbox_shape")
 
 [node name="VfxSocket" type="Marker2D" parent="VisualPivot"]
@@ -81,6 +81,10 @@ shape = SubResource("body_shape")
 libraries = {
 "": ExtResource("5_anim")
 }
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+anim_player = NodePath("../AnimationPlayer")
+active = false
 
 [node name="ExpressionController" type="Node" parent="."]
 script = ExtResource("8_expr")

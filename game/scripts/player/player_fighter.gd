@@ -1,6 +1,11 @@
 class_name PlayerFighter
 extends FighterBase
-## Playable brother controller integrating ProgressionManager, AnimationPlayer, and ExpressionController.
+## Playable brother controller integrating Castle Crashers live XP, level-up shockwave,
+## move unlocks, permanent weapons, Elemental Martial Wisps, Egg Roll pouch, and SoR4 CutoutRig.
+
+const WISP_SCENE: PackedScene = preload("res://characters/elemental_wisp.tscn")
+const LEVEL_UP_VFX_SCENE: PackedScene = preload("res://vfx/level_up_shockwave.tscn")
+const COMBO_DECAY_SEC: float = 2.4
 
 @export var player_slot: int = 1
 @export var character_id: String = "long"
@@ -14,19 +19,49 @@ var combo_taunt_triggered: bool = false
 var low_hp_callout_sent: bool = false
 var grabbed_target: FighterBase
 var current_mood: String = "neutral"
-
-const COMBO_DECAY_SEC: float = 2.4
+var wisp_follower: ElementalWispFollower
+var launcher_attack: AttackData
 
 
 func _ready() -> void:
 	team = "player"
 	super._ready()
 	add_to_group("players")
+	_build_launcher_attack()
 	if expression_ctrl != null:
 		expression_ctrl.mood_changed.connect(_on_mood_changed)
+	ProgressionManager.progression_changed.connect(_on_progression_changed)
 	apply_character(character_id)
 	if state_machine != null:
 		state_machine.setup(self)
+
+
+func _exit_tree() -> void:
+	if ProgressionManager.progression_changed.is_connected(_on_progression_changed):
+		ProgressionManager.progression_changed.disconnect(_on_progression_changed)
+	if is_instance_valid(wisp_follower):
+		wisp_follower.queue_free()
+
+
+func _build_launcher_attack() -> void:
+	launcher_attack = AttackData.new()
+	launcher_attack.attack_id = "rising_launcher"
+	launcher_attack.damage = 16
+	launcher_attack.knockback = Vector2(95.0, 0.0)
+	launcher_attack.launch_z_velocity = 540.0
+	launcher_attack.hitstun_sec = 0.42
+	launcher_attack.hitstop_sec = 0.06
+	launcher_attack.lane_tolerance = 32.0
+	launcher_attack.z_min = 0.0
+	launcher_attack.z_max = 150.0
+	launcher_attack.hitbox_size = Vector2(118.0, 96.0)
+	launcher_attack.hitbox_offset = Vector2(64.0, -96.0)
+	launcher_attack.windup_sec = 0.09
+	launcher_attack.active_sec = 0.14
+	launcher_attack.recovery_sec = 0.16
+	launcher_attack.lunge_speed = 95.0
+	launcher_attack.meter_gain = 10.0
+	launcher_attack.causes_knockdown = false
 
 
 func apply_character(next_id: String) -> void:
@@ -41,11 +76,52 @@ func apply_character(next_id: String) -> void:
 	special_meter = 40.0
 
 	load_actor_visuals(character_id)
+	_sync_equipped_gear()
 	if player_ring != null:
 		player_ring.modulate = stats_resource.primary_color
 		player_ring.visible = true
 
 	_emit_hud_update()
+
+
+func refresh_progression_stats(refill_hp: bool = false) -> void:
+	if stats_resource == null:
+		return
+	var prev_max: int = max_hp
+	effective_stats = ProgressionManager.get_effective_stats(character_id)
+	max_hp = int(effective_stats["max_hp"])
+	if refill_hp:
+		current_hp = max_hp
+	elif max_hp > prev_max:
+		current_hp = mini(max_hp, current_hp + (max_hp - prev_max))
+	else:
+		current_hp = mini(max_hp, current_hp)
+	move_speed = float(effective_stats["move_speed"])
+	_sync_equipped_gear()
+	_emit_hud_update()
+
+
+func _sync_equipped_gear() -> void:
+	var wpn: WeaponDataResource = ProgressionManager.get_equipped_weapon(character_id)
+	if cutout_rig != null:
+		cutout_rig.set_equipped_weapon(wpn)
+	var wisp_res: ElementalWispResource = ProgressionManager.get_equipped_wisp(character_id)
+	if is_instance_valid(wisp_follower):
+		wisp_follower.apply_wisp(wisp_res)
+	elif get_parent() != null and wisp_res != null:
+		wisp_follower = WISP_SCENE.instantiate() as ElementalWispFollower
+		get_parent().add_child.call_deferred(wisp_follower)
+		call_deferred(&"_apply_deferred_wisp_setup")
+
+
+func _apply_deferred_wisp_setup() -> void:
+	if is_instance_valid(wisp_follower):
+		wisp_follower.setup(self, ProgressionManager.get_equipped_wisp(character_id))
+
+
+func _on_progression_changed(changed_id: String) -> void:
+	if changed_id == character_id and is_inside_tree():
+		refresh_progression_stats(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -74,6 +150,49 @@ func get_move_input() -> Vector2:
 
 func is_slot_just_pressed(suffix: String) -> bool:
 	return Input.is_action_just_pressed(action_name(suffix))
+
+
+func award_live_xp(raw_amount: int) -> Dictionary:
+	if raw_amount <= 0 or is_dead:
+		return {"levels_gained": 0, "new_level": ProgressionManager.get_level(character_id), "unlocked_moves": []}
+	var res: Dictionary = ProgressionManager.add_xp(character_id, raw_amount, true)
+	if int(res["levels_gained"]) > 0:
+		trigger_level_up_shockwave(int(res["new_level"]), res["unlocked_moves"] as Array)
+	else:
+		_emit_hud_update()
+	return res
+
+
+func trigger_level_up_shockwave(new_level: int, unlocked_moves: Array = []) -> void:
+	refresh_progression_stats(true)
+	low_hp_callout_sent = false
+	set_mood("laugh", 1.8)
+	spawn_floating_text(tr("ui_level_up_01"), Color(1.0, 0.88, 0.22, 1.0), 46)
+	if get_parent() != null:
+		var shock: LevelUpShockwaveVfx = LEVEL_UP_VFX_SCENE.instantiate() as LevelUpShockwaveVfx
+		shock.global_position = global_position
+		get_parent().add_child(shock)
+		shock.setup(self, 270.0)
+	CombatEventBus.level_up_fx_requested.emit(character_id, new_level, unlocked_moves)
+	_emit_hud_update()
+
+
+func try_consume_egg_roll_potion() -> bool:
+	if is_dead or current_hp >= max_hp:
+		return false
+	if not ProgressionManager.consume_egg_roll_potion(character_id):
+		return false
+	var heal_amt: int = maxi(25, int(round(float(max_hp) * 0.45)))
+	AudioManager.play_sfx("pickup")
+	eat_egg_roll(heal_amt)
+	return true
+
+
+func try_start_launcher() -> bool:
+	if not MoveUnlockTable.has_rising_launcher(ProgressionManager.get_level(character_id)):
+		return false
+	state_machine.transition_to("attack", {"launcher": true})
+	return true
 
 
 func try_start_special(slot_index: int) -> bool:
@@ -126,6 +245,7 @@ func find_grabbable_enemy() -> FighterBase:
 
 func get_active_reach_multiplier() -> float:
 	var base_reach: float = stats_resource.reach_multiplier if stats_resource != null else 1.0
+	base_reach += float(effective_stats.get("reach_bonus", 0.0))
 	if pipe_uses > 0:
 		return base_reach * 1.32
 	return base_reach
@@ -152,6 +272,18 @@ func on_attack_connected(defender: FighterBase, attack: AttackData) -> void:
 	combo_decay_timer = COMBO_DECAY_SEC
 	CombatEventBus.combo_updated.emit(combo_count)
 
+	# Castle Crashers live per-hit XP tick!
+	var hit_xp: int = 3 if attack.is_special else (2 if attack.causes_knockdown else 1)
+	award_live_xp(hit_xp)
+
+	# Equipped Troll-Root Club quake proc or Lv 8 Elemental Combo Finisher AoE splash
+	var wpn: WeaponDataResource = ProgressionManager.get_equipped_weapon(character_id)
+	if attack.causes_knockdown and not attack.is_special:
+		if wpn.element_proc == "quake":
+			_anim_spawn_ground_crack()
+		if MoveUnlockTable.has_elemental_finisher(ProgressionManager.get_level(character_id)):
+			_trigger_elemental_finisher_splash(defender)
+
 	var meter_mult: float = float(effective_stats.get("meter_gain_multiplier", 1.0))
 	special_meter = minf(max_special_meter, special_meter + attack.meter_gain * meter_mult)
 	if not attack.is_special and pipe_uses > 0:
@@ -161,6 +293,34 @@ func on_attack_connected(defender: FighterBase, attack: AttackData) -> void:
 		set_mood("laugh", 1.4)
 		CombatEventBus.callout_requested.emit(character_id, stats_resource.combo_taunt_id, "laugh", false)
 	_emit_hud_update()
+
+
+func _trigger_elemental_finisher_splash(primary_target: FighterBase) -> void:
+	if get_tree() == null:
+		return
+	var spi: int = int(effective_stats.get("spi", 5))
+	var splash_atk: AttackData = AttackData.new()
+	splash_atk.attack_id = "elemental_finisher_splash"
+	splash_atk.damage = 6 + spi
+	splash_atk.knockback = Vector2(210.0, 0.0)
+	splash_atk.launch_z_velocity = 220.0
+	splash_atk.hitstun_sec = 0.25
+	splash_atk.hitstop_sec = 0.03
+	splash_atk.causes_knockdown = true
+	splash_atk.is_special = true
+	AudioManager.play_sfx("special_burst", 0.08)
+	var origin: Vector2 = primary_target.global_position if primary_target != null else global_position
+	spawn_hit_spark(origin + Vector2(0.0, -90.0), true)
+	for node: Node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is FighterBase) or node == primary_target:
+			continue
+		var enemy: FighterBase = node as FighterBase
+		if enemy.is_dead:
+			continue
+		var dx: float = absf(enemy.global_position.x - origin.x)
+		var dy: float = absf(enemy.global_position.y - origin.y)
+		if dx <= 170.0 and dy <= 44.0 and enemy.z_height <= 120.0:
+			enemy.receive_hit(self, splash_atk)
 
 
 func eat_egg_roll(heal_amount: int) -> void:
@@ -181,6 +341,9 @@ func pickup_pipe(uses: int) -> void:
 
 
 func celebrate_wave_clear() -> void:
+	var wisp_heal: int = int(effective_stats.get("wave_clear_heal", 0))
+	if wisp_heal > 0 and current_hp < max_hp:
+		heal(wisp_heal)
 	set_mood("laugh", 1.6)
 	if stats_resource != null and not stats_resource.wave_taunt_id.is_empty():
 		CombatEventBus.callout_requested.emit(character_id, stats_resource.wave_taunt_id, "laugh", false)
@@ -220,6 +383,10 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 	else:
 		hitstun_timer = attack.hitstun_sec
 		state_machine.transition_to("hurt")
+	_emit_hud_update()
+
+
+func refresh_hud_only() -> void:
 	_emit_hud_update()
 
 

@@ -11,7 +11,7 @@ const INTRO_DUR_SEC: float = 8.0 / 12.0
 func enter(_payload: Dictionary = {}) -> void:
 	_elapsed = 0.0
 	_landed_impact = false
-	fighter.invuln_timer = INTRO_DUR_SEC
+	fighter.invuln_timer = INTRO_DUR_SEC + 0.22
 	fighter.z_height = 240.0
 	fighter.z_velocity = 0.0
 	fighter.play_anim("intro_drop", true)

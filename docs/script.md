@@ -196,7 +196,7 @@ Added for Milestone 1 HUD, progression, pause, and stage flow so zero player-fac
 | ui_hud_go_01 | HUD | GO! -> |
 | ui_hud_boss_troll_01 | Boss HP Bar | FOREST TROLL |
 | ui_hud_pipe_01 | HUD | PIPE x{n} |
-| ui_hud_controls_01 | HUD / Select | MOVE: WASD/ARROWS · ATK: J · JUMP: K/SPACE · SPEC: L · SPEC2: I · GRAB: U · PAUSE: ESC |
+| ui_hud_controls_01 | HUD / Select | MOVE: WASD/ARROWS · ATK: J · JUMP: K/SPACE · LAUNCH/GRAB: U · SPEC: L/I · EGG ROLL: Q · STATS: TAB · PAUSE: ESC/P |
 | ui_select_start_01 | Brother select | PRESS ENTER / J TO FIGHT |
 | ui_select_back_01 | Brother select | ESC: BACK |
 | ui_select_spec1_01 | Brother select | SPECIAL 1: {name} |
@@ -212,3 +212,58 @@ Added for Milestone 1 HUD, progression, pause, and stage flow so zero player-fac
 | ui_results_continue_01 | Results | PLAY AGAIN |
 | ui_results_select_01 | Results | SWITCH BROTHER |
 | ui_special2_locked_01 | HUD | UNLOCKS AT LV 5 |
+| ui_hud_gold_01 | HUD | {n}G |
+| ui_hud_potion_01 | HUD | [Q] EGG ROLL x{n} |
+| ui_hud_pts_ready_01 | HUD | [TAB] LEVEL UP (+{n} PTS) |
+| ui_level_up_banner_01 | HUD | LEVEL UP! LV {n} |
+| ui_move_unlocked_01 | HUD | NEW MOVE: {name}! |
+| ui_move_aerial_01 | Moves | LV 2 · AERIAL 3-HIT COMBO |
+| ui_move_launcher_01 | Moves | LV 4 · RISING LAUNCHER (U) |
+| ui_move_spec2_01 | Moves | LV 5 · SECOND SPECIAL (I) |
+| ui_move_elem_01 | Moves | LV 8 · ELEMENTAL FINISHER |
+| ui_stats_title_01 | Stats UI | LEVEL UP ATTRIBUTES |
+| ui_stats_moves_01 | Stats UI | COMBAT MOVE UNLOCKS |
+| ui_stats_close_01 | Stats UI | CLOSE [TAB / ESC] |
+| ui_wpn_fists_01 | Armory | HIGHLAND WRAPS |
+| ui_wpn_fists_desc_01 | Armory | Classic bare-knuckle speed. Balanced martial stance. |
+| ui_wpn_bamboo_01 | Armory | BAMBOO BO STAFF |
+| ui_wpn_bamboo_desc_01 | Armory | +1 STR · +1 AGI · +12% Reach. Seasoned mountain bamboo. |
+| ui_wpn_silver_01 | Armory | HMONG SILVER BLADE |
+| ui_wpn_silver_desc_01 | Armory | +2 STR · +1 AGI · +5% SP Gain. Forged highland steel. |
+| ui_wpn_mace_01 | Armory | IRON HIGHLAND MACE |
+| ui_wpn_mace_desc_01 | Armory | +3 STR · +1 DEF · -1 AGI · Heavy Knockback. |
+| ui_wpn_tonfa_01 | Armory | JADE SPIRIT TONFA |
+| ui_wpn_tonfa_desc_01 | Armory | +1 STR · +2 SPI · +2 AGI · +15% SP Meter Gain. |
+| ui_wpn_troll_01 | Armory | TROLL-ROOT WAR CLUB |
+| ui_wpn_troll_desc_01 | Armory | +4 STR · +2 DEF · -1 AGI · Quake Finisher Shockwave. |
+| ui_wisp_dragon_01 | Wisps | GOLD DRAGON WISP |
+| ui_wisp_dragon_desc_01 | Wisps | +1 STR · +20% Live Combat XP Gain. |
+| ui_wisp_gale_01 | Wisps | EMERALD GALE WISP |
+| ui_wisp_gale_desc_01 | Wisps | +2 AGI · +15% Gold · Extended Pickup Magnet. |
+| ui_wisp_blaze_01 | Wisps | AZURE BLAZE WISP |
+| ui_wisp_blaze_desc_01 | Wisps | +2 SPI · +25% Special Meter Gain. |
+| ui_wisp_stone_01 | Wisps | CRIMSON STONE WISP |
+| ui_wisp_stone_desc_01 | Wisps | +3 DEF · Restores +12 HP on every Wave Clear. |
+| ui_shop_title_01 | Shop | HIGHLAND VILLAGE MARKET |
+| ui_shop_open_01 | Select / Results | VILLAGE SHOP & ARMORY |
+| ui_shop_weapons_01 | Shop | WEAPONS |
+| ui_shop_wisps_01 | Shop | ELEMENTAL WISPS |
+| ui_shop_food_01 | Shop | CRISPY EGG ROLLS |
+| ui_shop_buy_01 | Shop | BUY ({cost}G) |
+| ui_shop_equip_01 | Shop | EQUIP |
+| ui_shop_equipped_01 | Shop | EQUIPPED |
+| ui_shop_reqlv_01 | Shop | REQUIRES LV {n} |
+| ui_shop_back_01 | Shop | BACK TO BROTHER SELECT |
+| ui_shop_fight_01 | Shop | ENTER BAMBOO HOLLOW |
+| ui_shop_eggroll_01 | Shop | CRISPY EGG ROLL POUCH |
+| ui_shop_eggroll_desc_01 | Shop | Carry up to 5 into battle! Press [Q] anytime to restore 45% HP. |
+| ui_shop_eggroll_owned_01 | Shop | CARRIED: {n}/5 |
+| ui_shop_welcome_01 | Shop | Stock up before the hollow, brother! Fresh egg rolls and forged highland gear. |
+| ui_weapon_found_01 | HUD | WEAPON UNLOCKED: {name}! |
+| ui_pause_mute_01 | Pause | MUTE AUDIO |
+| ui_pause_unmute_01 | Pause | UNMUTE AUDIO |
+| ui_shop_open_tab_01 | Select | [TAB] VILLAGE SHOP & ARMORY |
+| ui_gold_gain_01 | Pickup | +{n}G |
+| ui_stat_add_01 | Stats UI | +1 |
+| ui_move_ok_01 | Stats UI | [OK] |
+| ui_move_locked_01 | Stats UI | [--] |

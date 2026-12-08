@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ElementalWispResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/elemental_wisp_resource.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+wisp_id = "gold_dragon"
+name_line_id = "ui_wisp_dragon_01"
+desc_line_id = "ui_wisp_dragon_desc_01"
+shop_cost = 200
+sprite_path = "res://art/wisps/gold_dragon.png"
+aura_color = Color(1, 0.84, 0.18, 1)
+bonus_str = 1
+bonus_def = 0
+bonus_spi = 0
+bonus_agi = 0
+xp_multiplier_bonus = 0.2
+gold_multiplier_bonus = 0.0
+magnet_radius_bonus = 0.0
+meter_gain_bonus = 0.0
+wave_clear_heal = 0

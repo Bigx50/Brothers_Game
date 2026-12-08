@@ -14,9 +14,12 @@ func run_all() -> int:
 	_test_audio_manager()
 	_test_progression_and_persistence()
 	await _test_25d_depth_and_live_area2d_combat()
+	await _test_overhaul_combat_juice_and_hazards()
+	await _test_castle_crashers_rpg_and_shop()
 	await _test_attack_token_manager()
 	await _test_boss_and_pickups()
 	await _test_all_scenes_load()
+	await _test_audit_p0_p1_p2_regressions()
 
 	print("=== Summary: %d passed, %d failed ===" % [_passed, _failures.size()])
 	if not _failures.is_empty():
@@ -69,7 +72,7 @@ func _test_character_resources_and_4hit_combos() -> void:
 
 func _test_audio_manager() -> void:
 	print("-> Testing zero-dependency procedural AudioManager SFX library...")
-	for sfx: String in ["whoosh_light", "whoosh_heavy", "hit_light", "hit_heavy", "special_burst", "jump", "land", "pickup", "prop_break", "boss_roar", "boss_slam", "troll_dizzy"]:
+	for sfx: String in ["whoosh_light", "whoosh_heavy", "hit_light", "hit_heavy", "special_burst", "jump", "land", "pickup", "prop_break", "boss_roar", "boss_slam", "troll_dizzy", "level_up", "coin_pickup", "shop_buy"]:
 		_assert_true(AudioManager.has_sfx(sfx), "AudioManager synthesized '%s'" % sfx)
 
 
@@ -139,7 +142,7 @@ func _test_25d_depth_and_live_area2d_combat() -> void:
 	player.call("_sync_depth_visuals")
 	_assert_true(player.z_height > 40.0, "Jump increases z_height")
 	_assert_true(is_equal_approx(player.visual_pivot.position.y, -player.z_height), "VisualPivot offset by -z_height")
-	_assert_true(is_equal_approx(player.shadow_node.position.y, 0.0), "GroundShadow remains anchored at y = 0")
+	_assert_true(player.shadow_node.position.is_equal_approx(Vector2.ZERO), "GroundShadow remains anchored at local (0, 0)")
 
 	for _i: int in range(90):
 		player.step_vertical_z(1.0 / 60.0)
@@ -256,10 +259,12 @@ func _test_boss_and_pickups() -> void:
 
 
 func _test_all_scenes_load() -> void:
-	print("-> Testing full scene instantiation (Title, Select, Stage 1, Results)...")
+	print("-> Testing full scene instantiation (Title, Select, Village Shop, Stat Panel, Stage 1, Results)...")
 	var scene_paths: Array[String] = [
 		"res://scenes/ui/title_screen.tscn",
 		"res://scenes/ui/brother_select.tscn",
+		"res://scenes/ui/village_shop.tscn",
+		"res://scenes/ui/stat_allocation_panel.tscn",
 		"res://levels/stage_01_bamboo.tscn",
 		"res://scenes/ui/stage_results.tscn",
 	]
@@ -275,3 +280,428 @@ func _test_all_scenes_load() -> void:
 				_assert_true(pf != null and pf.y_sort_enabled, "Stage 1 YSortEntities has y_sort_enabled = true")
 			inst.queue_free()
 			await get_tree().process_frame
+
+
+func _test_overhaul_combat_juice_and_hazards() -> void:
+	print("-> Testing AnimationTree hitstop freeze, dynamic shadow scaling, FloatingDamageNumber & Stage 1 Hazards...")
+	var host: Node2D = Node2D.new()
+	host.y_sort_enabled = true
+	get_tree().root.add_child(host)
+
+	var player_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var stalker_scene: PackedScene = load("res://enemies/bamboo_stalker.tscn") as PackedScene
+	var log_scene: PackedScene = load("res://art/props/stage_01/hazard_rolling_log.tscn") as PackedScene
+	var bamboo_scene: PackedScene = load("res://art/props/stage_01/hazard_falling_bamboo.tscn") as PackedScene
+
+	var player: PlayerFighter = player_scene.instantiate() as PlayerFighter
+	player.character_id = "pachai"
+	player.global_position = Vector2(500.0, 780.0)
+	host.add_child(player)
+
+	var enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
+	enemy.global_position = Vector2(560.0, 780.0)
+	host.add_child(enemy)
+	await get_tree().physics_frame
+
+	# 1. Dynamic drop shadow scales down, fades alpha, and stays at y == 0 when jumping
+	var ground_shadow_scale: float = player.shadow_node.scale.x
+	var ground_shadow_alpha: float = player.shadow_node.modulate.a
+	player.z_height = 140.0
+	player.call("_sync_depth_visuals")
+	_assert_true(player.shadow_node.scale.x < ground_shadow_scale, "Dynamic shadow scales down at z_height=140")
+	_assert_true(player.shadow_node.modulate.a < ground_shadow_alpha, "Dynamic shadow fades alpha at z_height=140")
+	_assert_true(is_equal_approx(player.shadow_node.position.y, 0.0), "Dynamic shadow stays grounded at local y == 0")
+	player.z_height = 0.0
+	player.call("_sync_depth_visuals")
+
+	# 2. Hitstop pauses AnimationTree, spawns FloatingDamageNumber, and resumes cleanly after hitstop expires
+	var test_atk: AttackData = player.stats_resource.combo_attacks[0]
+	var dmg_before: int = 0
+	for c: Node in host.get_children():
+		if c is FloatingDamageNumber:
+			dmg_before += 1
+	enemy.receive_hit(player, test_atk)
+	await get_tree().physics_frame
+	var dmg_after: int = 0
+	for c: Node in host.get_children():
+		if c is FloatingDamageNumber:
+			dmg_after += 1
+	_assert_true(dmg_after > dmg_before, "receive_hit spawns FloatingDamageNumber")
+	_assert_true(enemy.anim_tree != null and not enemy.anim_tree.active, "Hitstop pauses AnimationTree (active == false)")
+
+	# Step past hitstop_timer and confirm AnimationTree resumes
+	for _i: int in range(10):
+		await get_tree().physics_frame
+	_assert_true(enemy.hitstop_timer <= 0.0 and enemy.anim_tree.active, "AnimationTree resumes cleanly after hitstop")
+
+	# 3. Heal spawns FloatingDamageNumber
+	player.current_hp = 50
+	var heal_nums_before: int = 0
+	for c: Node in host.get_children():
+		if c is FloatingDamageNumber:
+			heal_nums_before += 1
+	player.heal(25)
+	var heal_nums_after: int = 0
+	for c: Node in host.get_children():
+		if c is FloatingDamageNumber:
+			heal_nums_after += 1
+	_assert_true(heal_nums_after > heal_nums_before, "heal() spawns emerald FloatingDamageNumber")
+
+	# 4. HazardRollingLog hits grounded fighter in 28px Y-lane and misses when jumped over (z_height >= 60)
+	var log_haz: HazardRollingLog = log_scene.instantiate() as HazardRollingLog
+	log_haz.global_position = Vector2(500.0, 780.0)
+	host.add_child(log_haz)
+	player.invuln_timer = 0.0
+	player.z_height = 0.0
+	_assert_true(log_haz.can_hit_fighter(player), "HazardRollingLog hits grounded player within 28px Y-lane")
+	player.z_height = 64.0
+	_assert_true(not log_haz.can_hit_fighter(player), "HazardRollingLog misses player jumping at z_height >= 60")
+	player.z_height = 0.0
+	player.global_position.y = 825.0
+	_assert_true(not log_haz.can_hit_fighter(player), "HazardRollingLog rejects player outside 28px Y-lane")
+
+	# 5. HazardFallingBamboo instantiates cleanly
+	var bamboo_haz: HazardFallingBamboo = bamboo_scene.instantiate() as HazardFallingBamboo
+	bamboo_haz.global_position = Vector2(700.0, 780.0)
+	host.add_child(bamboo_haz)
+	await get_tree().physics_frame
+	_assert_true(bamboo_haz.is_in_group("stage_hazards"), "HazardFallingBamboo registers in stage_hazards group")
+
+	host.queue_free()
+	await get_tree().process_frame
+
+
+func _test_castle_crashers_rpg_and_shop() -> void:
+	print("-> Testing Castle Crashers Live XP, Level-Up Shockwave, Move Unlocks, Per-Brother Inventory v2 & Shop...")
+	var orig_path: String = ProgressionManager.save_path
+	ProgressionManager.save_path = "user://test_brothers_rpg_v2.json"
+	ProgressionManager.reset_progress(true)
+
+	var host: Node2D = Node2D.new()
+	host.y_sort_enabled = true
+	get_tree().root.add_child(host)
+
+	var player_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var stalker_scene: PackedScene = load("res://enemies/bamboo_stalker.tscn") as PackedScene
+
+	var player: PlayerFighter = player_scene.instantiate() as PlayerFighter
+	player.character_id = "long"
+	player.global_position = Vector2(400.0, 780.0)
+	host.add_child(player)
+
+	var enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
+	enemy.global_position = Vector2(520.0, 780.0)
+	host.add_child(enemy)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	# 1. Lv 1 move unlock gates
+	var jump_state: PlayerJumpState = player.state_machine.get_node("Jump") as PlayerJumpState
+	_assert_true(jump_state.get_max_air_hits(player) == 1, "Lv 1 allows 1 air hit before Lv 2 Aerial Combo unlock")
+	_assert_true(not player.try_start_launcher(), "Lv 1 blocks Lv 4 Rising Launcher")
+	_assert_true(not MoveUnlockTable.has_elemental_finisher(1), "Lv 1 blocks Lv 8 Elemental Finisher")
+
+	# 2. Live per-hit XP tick + mid-fight Level-Up Shockwave (full HP refill + knocks back nearby enemy)
+	var xp_before: int = ProgressionManager.get_xp("long")
+	player.on_attack_connected(enemy, player.stats_resource.combo_attacks[0])
+	_assert_true(ProgressionManager.get_xp("long") > xp_before, "Connected strike immediately awards live Castle Crashers XP")
+
+	player.current_hp = 35
+	var enemy_hp_before: int = enemy.current_hp
+	var lv_res: Dictionary = player.award_live_xp(140)
+	await get_tree().physics_frame
+	_assert_true(int(lv_res["levels_gained"]) >= 1, "Live XP crossing threshold triggers mid-fight level up")
+	_assert_true(player.current_hp == player.max_hp, "Mid-fight Level Up refills player HP to full")
+	_assert_true(enemy.current_hp < enemy_hp_before, "Level-Up Shockwave hits & knocks back nearby enemy")
+	_assert_true(jump_state.get_max_air_hits(player) == 3, "Lv 2 unlocks Aerial 3-Hit Juggle Combo")
+
+	# 3. Lv 4 Launcher & Lv 8 Elemental Finisher unlock cleanly
+	ProgressionManager.add_xp("long", 1500)
+	_assert_true(MoveUnlockTable.has_rising_launcher(ProgressionManager.get_level("long")), "Lv 4+ unlocks Rising Heavy Launcher")
+	_assert_true(player.try_start_launcher(), "PlayerFighter can execute Rising Launcher at Lv 4+")
+	_assert_true(MoveUnlockTable.has_elemental_finisher(8), "Lv 8 unlocks Elemental Combo Finisher")
+
+	# 4. Per-brother Gold, Weapons, Elemental Wisps, Shop & Save v2 isolation
+	var base_str: int = int(ProgressionManager.get_effective_stats("long")["str"])
+	var base_def: int = int(ProgressionManager.get_effective_stats("long")["def"])
+	ProgressionManager.add_gold("long", 600)
+	_assert_true(ProgressionManager.get_gold("long") == 600, "Long earned 600G")
+	_assert_true(ProgressionManager.get_gold("pachai") == 0, "Per-brother gold does NOT leak into PaChai")
+	_assert_true(ProgressionManager.buy_weapon("long", "iron_mace"), "Buying iron_mace deducts gold and unlocks weapon")
+	_assert_true(ProgressionManager.buy_wisp("long", "crimson_stone"), "Buying crimson_stone deducts gold and equips wisp")
+	_assert_true(not ProgressionManager.has_weapon("pachai", "iron_mace"), "Per-brother weapons stay isolated to Long")
+
+	var geared_eff: Dictionary = ProgressionManager.get_effective_stats("long")
+	_assert_true(int(geared_eff["str"]) >= base_str + 2, "Equipping iron_mace boosts effective STR")
+	_assert_true(int(geared_eff["def"]) >= base_def + 4, "Equipping iron_mace + crimson_stone boosts effective DEF")
+
+	# 5. Carried Egg Roll Pouch [Q] heal + shop purchase
+	_assert_true(ProgressionManager.buy_egg_roll_potion("long"), "Buying Crispy Egg Roll adds to carried pouch")
+	var pouch_before: int = ProgressionManager.get_egg_roll_potions("long")
+	player.current_hp = 40
+	_assert_true(player.try_consume_egg_roll_potion(), "Consuming carried Egg Roll [Q] succeeds when injured")
+	_assert_true(player.current_hp > 40, "Consuming carried Egg Roll heals HP")
+	_assert_true(ProgressionManager.get_egg_roll_potions("long") == pouch_before - 1, "Consuming Egg Roll decrements pouch count")
+
+	# 6. Save Schema v2 reload & v1 -> v2 migration
+	ProgressionManager.save_progress()
+	ProgressionManager._init_default_records()
+	_assert_true(ProgressionManager.load_progress(), "Reload Schema v2 save succeeds")
+	_assert_true(ProgressionManager.has_weapon("long", "iron_mace"), "Reloaded v2 save preserves Long's unlocked iron_mace")
+	_assert_true(ProgressionManager.get_equipped_wisp("long").wisp_id == "crimson_stone", "Reloaded v2 save preserves Long's equipped crimson_stone wisp")
+
+	# Simulate legacy Schema v1 save file migration
+	var v1_file: FileAccess = FileAccess.open(ProgressionManager.save_path, FileAccess.WRITE)
+	v1_file.store_string('{"version":1,"characters":{"long":{"level":3,"xp":280,"unspent_points":4,"bonus_str":2,"bonus_def":0,"bonus_spi":0,"bonus_agi":0}}}')
+	v1_file.close()
+	ProgressionManager._init_default_records()
+	_assert_true(ProgressionManager.load_progress(), "Legacy v1 save migrates cleanly into Schema v2")
+	_assert_true(ProgressionManager.get_level("long") == 3 and ProgressionManager.has_weapon("long", "bare_fists"), "Migrated v1 record retains Lv 3 & starter bare_fists")
+
+	# 7. Orbiting ElementalWispFollower spawned cleanly
+	await get_tree().process_frame
+	_assert_true(is_instance_valid(player.wisp_follower), "PlayerFighter spawns orbiting ElementalWispFollower")
+
+	# 8. P0 Regression: Hitbox shape stays enabled during air_attack & launcher even while AnimationTree ticks
+	var hb_shape: CollisionShape2D = player.hitbox.get_node("CollisionShape2D") as CollisionShape2D
+	player.play_anim("air_attack", true)
+	player.hitbox.activate(player.stats_resource.air_attack, 1, 1.0)
+	await get_tree().physics_frame
+	_assert_true(player.hitbox.active and not hb_shape.disabled, "P0 Regression: Air Attack hitbox shape stays enabled on frame 0")
+	player.hitbox.deactivate()
+
+	player.play_anim("attack_3", true)
+	await get_tree().physics_frame
+	player.hitbox.activate(player.launcher_attack, 1, 1.0)
+	await get_tree().physics_frame
+	_assert_true(player.hitbox.active and not hb_shape.disabled, "P0 Regression: Lv 4 Launcher hitbox shape stays enabled during active window")
+	player.hitbox.deactivate()
+
+	# 9. P0 Regression: PlayerGrabState plays grab_throw release animation before returning to idle
+	var grab_enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
+	grab_enemy.global_position = player.global_position + Vector2(52.0, 0.0)
+	host.add_child(grab_enemy)
+	await get_tree().physics_frame
+	_assert_true(player.try_start_grab(), "Player enters grab state on adjacent enemy")
+	var grab_state: PlayerGrabState = player.state_machine.get_node("Grab") as PlayerGrabState
+	grab_state._hold_timer = PlayerGrabState.MAX_HOLD_SEC + 0.05
+	player.state_machine.step(0.016)
+	_assert_true(player.state_machine.current_state_name == "grab" and player.cutout_rig._active_clip == "grab_throw", "P0 Regression: grab_throw plays release clip before returning to idle")
+	for _i: int in range(22):
+		player.state_machine.step(0.016)
+	_assert_true(player.state_machine.current_state_name == "idle", "PlayerGrabState returns cleanly to idle after grab_throw finishes")
+
+	# 10. P0 Regression: Stage summary reports mid-stage level ups even when clear bonus itself does not level up
+	ProgressionManager.reset_progress(true)
+	var stage_scene: PackedScene = load("res://levels/stage_01_bamboo.tscn") as PackedScene
+	var stage_inst: Stage01BambooHollow = stage_scene.instantiate() as Stage01BambooHollow
+	get_tree().root.add_child(stage_inst)
+	await get_tree().process_frame
+	stage_inst.player.award_live_xp(180)
+	var summary_check: Dictionary = stage_inst.build_stage_summary(0)
+	_assert_true(int(summary_check["levels_gained"]) >= 1, "P0 Regression: StageResults summary captures mid-stage level ups")
+	stage_inst.queue_free()
+	await get_tree().process_frame
+
+	# 11. P1 Verification: Procedural BGM tracks, global mute toggle, SoR4 UI Theme, painted UI backdrop & Stage 1 XP pacing
+	_assert_true(
+		AudioManager.has_bgm("title_shop") and AudioManager.has_bgm("stage_01") and AudioManager.has_bgm("boss_troll"),
+		"P1: AudioManager synthesizes looping title_shop, stage_01 & boss_troll BGM tracks"
+	)
+	AudioManager.play_bgm("stage_01")
+	_assert_true(AudioManager.get_current_bgm() == "stage_01", "P1: AudioManager tracks active BGM selection")
+	var muted_state: bool = AudioManager.toggle_mute()
+	_assert_true(muted_state and AudioManager.is_muted(), "P1: AudioManager.toggle_mute() mutes audio cleanly")
+	AudioManager.set_muted(false)
+	_assert_true(not AudioManager.is_muted(), "P1: AudioManager.set_muted(false) restores audio cleanly")
+
+	var ui_theme: Theme = load("res://ui/sor4_comic_theme.tres") as Theme
+	_assert_true(ui_theme != null, "P1: Global SoR4 Comic UI Theme loads cleanly")
+	var title_bg: Texture2D = load("res://art/ui/title_highlands_bg.png") as Texture2D
+	_assert_true(title_bg != null, "P1: Painted Highland UI backdrop loads cleanly")
+
+	var stalker_xp: int = (load("res://data/enemies/bamboo_stalker.tres") as EnemyArchetypeResource).xp_reward
+	var boar_xp: int = (load("res://data/enemies/boar_bruiser.tres") as EnemyArchetypeResource).xp_reward
+	var imp_xp: int = (load("res://data/enemies/sling_imp.tres") as EnemyArchetypeResource).xp_reward
+	var troll_xp: int = (load("res://data/enemies/forest_troll.tres") as EnemyArchetypeResource).xp_reward
+	var stage1_kill_plus_clear_xp: int = (8 * stalker_xp) + (3 * boar_xp) + (3 * imp_xp) + troll_xp + 35
+	_assert_true(
+		stage1_kill_plus_clear_xp >= 280 and stage1_kill_plus_clear_xp <= 360,
+		"P1: Stage 1 kill+clear XP (%d) paces cleanly into Lv 3-4 with combat hit XP" % stage1_kill_plus_clear_xp
+	)
+
+	ProgressionManager.reset_progress(true)
+	ProgressionManager.save_path = orig_path
+	host.queue_free()
+	await get_tree().process_frame
+
+
+func _test_audit_p0_p1_p2_regressions() -> void:
+	print("-> Running P0/P1/P2 Audit Regression Tests (UI focus, 20-pip cap, CutoutRig, tokens, dizzy & projectiles)...")
+	var orig_path: String = ProgressionManager.save_path
+	ProgressionManager.save_path = "user://test_audit_regressions.json"
+	ProgressionManager.reset_progress(true)
+
+	# 1. KEY_TAB stripped from ui_focus_next/prev so [TAB] never gets swallowed before p1_stats
+	var tab_in_focus_next: bool = false
+	for ev: InputEvent in InputMap.action_get_events(&"ui_focus_next"):
+		if ev is InputEventKey and (ev as InputEventKey).keycode == KEY_TAB:
+			tab_in_focus_next = true
+	_assert_true(not tab_in_focus_next, "Audit: KEY_TAB unbound from ui_focus_next so [TAB] always toggles stats/shop")
+
+	# 2. CutoutRig defeat_poof shrinks linearly and restores base scale on idle
+	var rig: CutoutRig = CutoutRig.new()
+	get_tree().root.add_child(rig)
+	rig.setup_actor("long")
+	rig.set_clip("defeat_poof", 0.42, true)
+	for _fi: int in range(15):
+		rig.step_pose(0.016, false)
+	var poof_sx: float = rig.root_pivot.scale.x
+	_assert_true(poof_sx >= 0.14 and poof_sx < 0.95, "Audit: CutoutRig defeat_poof shrinks cleanly without exponential collapse (scale=%.3f)" % poof_sx)
+	rig.set_clip("idle", 0.45, true)
+	_assert_true(is_equal_approx(rig.root_pivot.scale.x, 1.0), "Audit: CutoutRig restores root_pivot.scale to 1.0 on idle")
+	rig.queue_free()
+	await get_tree().process_frame
+
+	# 3. ProgressionManager 20-pip cap, malformed JSON resilience & under-leveled weapon validation
+	ProgressionManager.add_xp("long", 17700)
+	for _pi: int in range(35):
+		ProgressionManager.allocate_stat("long", "agi")
+	var eff_capped: Dictionary = ProgressionManager.get_effective_stats("long")
+	_assert_true(int(eff_capped["base_agi"]) + int(eff_capped["bonus_agi"]) == ProgressionManager.MAX_STAT_PIPS, "Audit: allocate_stat enforces 20-pip stat cap")
+	_assert_true(not ProgressionManager.can_allocate_stat("long", "agi"), "Audit: can_allocate_stat returns false once stat reaches 20 pips")
+
+	var bad_file: FileAccess = FileAccess.open(ProgressionManager.save_path, FileAccess.WRITE)
+	bad_file.store_string('{"version":2,"characters":{"long":{"level":1,"xp":null,"gold":-50,"bonus_agi":99,"unlocked_weapons":["bare_fists","troll_root_club"],"equipped_weapon_id":"troll_root_club"}}}')
+	bad_file.close()
+	ProgressionManager._init_default_records()
+	_assert_true(ProgressionManager.load_progress(), "Audit: Malformed save JSON loads cleanly without crash")
+	_assert_true(ProgressionManager.get_gold("long") == 0, "Audit: Negative gold sanitized to 0 on load")
+	_assert_true(ProgressionManager.get_equipped_weapon("long").weapon_id == "bare_fists", "Audit: Under-leveled equipped weapon falls back to bare_fists")
+	_assert_true(int(ProgressionManager.get_record("long")["bonus_agi"]) <= 12, "Audit: Corrupted bonus_agi clamped inside 20-pip cap on load")
+
+	# 4. Negative gear stat (iron_mace -1 AGI) pip rendering & StatAllocationPanel focus
+	ProgressionManager.reset_progress(true)
+	ProgressionManager.add_xp("long", 150)
+	ProgressionManager.add_gold("long", 300)
+	ProgressionManager.buy_weapon("long", "iron_mace")
+	var span_scene: PackedScene = load("res://scenes/ui/stat_allocation_panel.tscn") as PackedScene
+	var span: StatAllocationPanel = span_scene.instantiate() as StatAllocationPanel
+	get_tree().root.add_child(span)
+	await get_tree().process_frame
+	span.setup("long", true)
+	span.grab_initial_focus()
+	_assert_true(get_tree().root.gui_get_focus_owner() != null, "Audit: StatAllocationPanel grabs focus cleanly when opened")
+	var agi_row: Dictionary = span._rows["agi"] as Dictionary
+	var agi_pips: Array = agi_row["pips"] as Array
+	var lit_count: int = 0
+	var unlit_col: Color = Color(0.18, 0.20, 0.25, 1.0)
+	for p_var: Variant in agi_pips:
+		if not (p_var as ColorRect).color.is_equal_approx(unlit_col):
+			lit_count += 1
+	var eff_agi: int = int(ProgressionManager.get_effective_stats("long")["agi"])
+	_assert_true(lit_count == eff_agi, "Audit: Negative gear AGI (-1) lights exact pip count matching effective AGI (%d == %d)" % [lit_count, eff_agi])
+	span.queue_free()
+	await get_tree().process_frame
+
+	# 5. VillageShop grabs initial focus and preserves non-null focus after buying Egg Roll
+	var shop_scene: PackedScene = load("res://scenes/ui/village_shop.tscn") as PackedScene
+	GameManager.selected_character_id = "long"
+	var shop: VillageShopScreen = shop_scene.instantiate() as VillageShopScreen
+	get_tree().root.add_child(shop)
+	await get_tree().process_frame
+	var shop_focus_before: Control = get_tree().root.gui_get_focus_owner()
+	_assert_true(shop_focus_before != null and shop_focus_before.is_inside_tree(), "Audit: VillageShop grabs keyboard/gamepad focus on entry")
+	shop._switch_tab("food")
+	await get_tree().process_frame
+	_assert_true(shop._item_buttons.size() == 1 and not shop._item_buttons[0].disabled, "Audit: VillageShop food tab enables Egg Roll buy button")
+	shop._item_buttons[0].grab_focus()
+	shop._item_buttons[0].pressed.emit()
+	await get_tree().process_frame
+	_assert_true(get_tree().root.gui_get_focus_owner() != null, "Audit: VillageShop preserves keyboard/gamepad focus after purchasing item")
+	shop.queue_free()
+	await get_tree().process_frame
+
+	# 6. AttackTokenManager timeout not extended by request_token & cornered SlingImp fires instead of starving
+	var host: Node2D = Node2D.new()
+	get_tree().root.add_child(host)
+	var tok_mgr: AttackTokenManager = AttackTokenManager.new()
+	tok_mgr.token_timeout_sec = 0.5
+	host.add_child(tok_mgr)
+	var p_scene: PackedScene = load("res://characters/brother_base.tscn") as PackedScene
+	var imp_scene: PackedScene = load("res://enemies/sling_imp.tscn") as PackedScene
+	var player: PlayerFighter = p_scene.instantiate() as PlayerFighter
+	player.global_position = Vector2(200.0, 750.0)
+	host.add_child(player)
+	var imp: EnemyFighter = imp_scene.instantiate() as EnemyFighter
+	imp.token_manager = tok_mgr
+	imp.target_player = player
+	imp.stage_min_x = 120.0
+	imp.global_position = Vector2(125.0, 750.0) # pinned against left wall within 75px (< 180px)
+	host.add_child(imp)
+	await get_tree().physics_frame
+
+	_assert_true(tok_mgr.request_token(imp, player), "Audit: Cornered SlingImp acquires token")
+	for _ti: int in range(20):
+		tok_mgr._physics_process(0.02)
+		tok_mgr.request_token(imp, player)
+	_assert_true(tok_mgr.has_token(imp), "Audit: Token alive before 0.5s timeout (0.40s elapsed)")
+	for _ti2: int in range(10):
+		tok_mgr._physics_process(0.02)
+	_assert_true(not tok_mgr.has_token(imp), "Audit: Repeated request_token during first 0.40s did NOT extend 0.50s token_timeout_sec")
+
+	tok_mgr.token_timeout_sec = 3.2
+	tok_mgr.request_token(imp, player)
+	imp.attack_cooldown_timer = 0.0
+	imp.state_machine.transition_to("approach")
+	imp.state_machine.step(0.016)
+	_assert_true(imp.state_machine.current_state_name == "attack", "Audit: Cornered SlingImp attacks instead of holding token forever")
+
+	# 7. ForestStoneProjectile clears jump (z >= 58) & still damages grounded player if shooter died in flight
+	var proj_scene: PackedScene = load("res://enemies/proj_forest_stone.tscn") as PackedScene
+	var proj_jump: ForestStoneProjectile = proj_scene.instantiate() as ForestStoneProjectile
+	host.add_child(proj_jump)
+	proj_jump.setup(imp, 1, imp.archetype.primary_attack)
+	proj_jump.global_position = player.global_position
+	player.invuln_timer = 0.0
+	player.z_height = 64.0
+	var hp_jump: int = player.current_hp
+	proj_jump._physics_process(0.016)
+	_assert_true(player.current_hp == hp_jump and is_instance_valid(proj_jump), "Audit: Jumping player (z=64) clears SlingImp stone projectile")
+	proj_jump.queue_free()
+
+	var proj_orphan: ForestStoneProjectile = proj_scene.instantiate() as ForestStoneProjectile
+	host.add_child(proj_orphan)
+	proj_orphan.setup(imp, 1, imp.archetype.primary_attack)
+	proj_orphan.global_position = player.global_position
+	imp.queue_free()
+	await get_tree().process_frame
+	player.z_height = 0.0
+	player.invuln_timer = 0.0
+	var hp_ground: int = player.current_hp
+	proj_orphan._physics_process(0.016)
+	_assert_true(player.current_hp < hp_ground, "Audit: In-flight ForestStoneProjectile still hits grounded player after shooter is freed")
+
+	# 8. ForestTrollBoss preserves 2.0s dizzy state on light hits and uses hurt_stagger on heavy stagger
+	var troll_scene: PackedScene = load("res://enemies/bosses/forest_troll_boss.tscn") as PackedScene
+	var boss: ForestTrollBoss = troll_scene.instantiate() as ForestTrollBoss
+	boss.target_player = player
+	boss.global_position = Vector2(360.0, 750.0)
+	host.add_child(boss)
+	await get_tree().physics_frame
+	boss.invuln_timer = 0.0
+	boss.state_machine.transition_to("dizzy")
+	var jab: AttackData = player.stats_resource.combo_attacks[0]
+	boss.receive_hit(player, jab)
+	_assert_true(boss.is_dizzy and boss.state_machine.current_state_name == "dizzy", "Audit: ForestTrollBoss preserves dizzy punish window across light hits")
+	var heavy: AttackData = player.stats_resource.combo_attacks[3]
+	boss.invuln_timer = 0.0
+	boss.receive_hit(player, heavy)
+	_assert_true(boss.state_machine.current_state_name == "hurt" and boss.cutout_rig._active_clip == "hurt_stagger", "Audit: Heavy hit on ForestTrollBoss plays hurt_stagger cleanly")
+
+	ProgressionManager.reset_progress(true)
+	ProgressionManager.save_path = orig_path
+	host.queue_free()
+	await get_tree().process_frame
+
+

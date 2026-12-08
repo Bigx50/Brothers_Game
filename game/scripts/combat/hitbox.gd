@@ -13,9 +13,21 @@ var _hit_instance_ids: Dictionary = {}
 
 
 func _ready() -> void:
+	process_priority = 10
 	monitoring = false
 	monitorable = false
 	area_entered.connect(_on_area_entered)
+
+
+func _physics_process(_delta: float) -> void:
+	if active and _shape_node != null and _shape_node.disabled:
+		_shape_node.disabled = false
+		_check_current_overlaps()
+
+
+func _process(_delta: float) -> void:
+	if active and _shape_node != null and _shape_node.disabled:
+		_shape_node.disabled = false
 
 
 func activate(attack: AttackData, _facing: int, reach_mult: float = 1.0) -> void:
@@ -84,8 +96,10 @@ func try_hit_hurtbox(target_hurtbox: Hurtbox) -> bool:
 func _try_hit_prop(area: Area2D) -> bool:
 	if not active or current_attack == null or owner_fighter == null or owner_fighter.team != "player":
 		return false
+	if owner_fighter.z_height > 48.0:
+		return false
 	var prop: Node = area.get_parent()
-	if prop == null or not prop.has_method("receive_prop_hit"):
+	if prop == null or not (prop is Node2D) or not prop.has_method("receive_prop_hit"):
 		return false
 	if _hit_instance_ids.has(prop.get_instance_id()):
 		return false

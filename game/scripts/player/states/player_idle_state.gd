@@ -11,13 +11,21 @@ func enter(_payload: Dictionary = {}) -> void:
 
 func physics_update(_delta: float) -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
+	if player.is_slot_just_pressed("potion"):
+		player.try_consume_egg_roll_potion()
 	if player.is_slot_just_pressed("special2") and player.try_start_special(2):
 		return
 	if player.is_slot_just_pressed("special") and player.try_start_special(1):
 		return
-	if player.is_slot_just_pressed("grab") and player.try_start_grab():
-		return
+	if player.is_slot_just_pressed("grab"):
+		if player.try_start_grab():
+			return
+		if player.try_start_launcher():
+			return
 	if player.is_slot_just_pressed("attack"):
+		var dir_check: Vector2 = player.get_move_input()
+		if dir_check.y < -0.5 and player.try_start_launcher():
+			return
 		state_machine.transition_to("attack", {"combo_index": 0})
 		return
 	if player.is_slot_just_pressed("jump") and player.is_grounded():

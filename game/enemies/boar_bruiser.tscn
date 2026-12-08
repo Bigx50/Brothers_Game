@@ -24,7 +24,7 @@ height = 56.0
 size = Vector2(118, 66)
 
 [sub_resource type="RectangleShape2D" id="hurtbox_shape"]
-size = Vector2(96, 165)
+size = Vector2(96, 172)
 
 [node name="BoarBruiser" type="CharacterBody2D"]
 script = ExtResource("1_enemy")
@@ -63,7 +63,7 @@ monitoring = false
 script = ExtResource("7_hurtbox")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="VisualPivot/Hurtbox"]
-position = Vector2(0, -108)
+position = Vector2(0, -96)
 shape = SubResource("hurtbox_shape")
 
 [node name="VfxSocket" type="Marker2D" parent="VisualPivot"]
@@ -77,6 +77,10 @@ shape = SubResource("body_shape")
 libraries = {
 "": ExtResource("5_anim")
 }
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+anim_player = NodePath("../AnimationPlayer")
+active = false
 
 [node name="ExpressionController" type="Node" parent="."]
 script = ExtResource("8_expr")

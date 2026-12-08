@@ -38,6 +38,6 @@ move_speed = 220.0
 attack_range = 122.0
 flank_distance = 195.0
 attack_cooldown_sec = 1.15
-xp_reward = 50
+xp_reward = 12
 score_reward = 280
 primary_attack = SubResource("atk_poke")

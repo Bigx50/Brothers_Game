@@ -72,6 +72,8 @@ func _audit_manifest_and_hitboxes() -> void:
 		_assert_true(fighter.get_node_or_null("VisualPivot/Hurtbox") != null, "%s has VisualPivot/Hurtbox" % actor_id)
 		_assert_true(fighter.get_node_or_null("VisualPivot/VfxSocket") != null, "%s has VisualPivot/VfxSocket" % actor_id)
 		_assert_true(fighter.get_node_or_null("AnimationPlayer") != null, "%s has AnimationPlayer" % actor_id)
+		var at: AnimationTree = fighter.get_node_or_null("AnimationTree") as AnimationTree
+		_assert_true(at != null and at.active and at.tree_root is AnimationNodeStateMachine, "%s has active AnimationTree with AnimationNodeStateMachine" % actor_id)
 		_assert_true(fighter.get_node_or_null("ExpressionController") != null, "%s has ExpressionController" % actor_id)
 		if fighter is PlayerFighter:
 			_assert_true(fighter.get_node_or_null("PlayerRing") != null, "%s has PlayerRing" % actor_id)
@@ -79,6 +81,11 @@ func _audit_manifest_and_hitboxes() -> void:
 		var body: Sprite2D = fighter.get_node("VisualPivot/BodySprite") as Sprite2D
 		var mat: ShaderMaterial = body.material as ShaderMaterial
 		_assert_true(mat != null and mat.resource_local_to_scene, "%s BodySprite uses per-instance ShaderMaterial" % actor_id)
+
+		var composite: CanvasGroup = fighter.get_node_or_null("VisualPivot/CharacterComposite") as CanvasGroup
+		var cmat: ShaderMaterial = composite.material as ShaderMaterial if composite != null else null
+		_assert_true(composite != null and cmat != null and cmat.resource_local_to_scene, "%s VisualPivot/CharacterComposite CanvasGroup uses per-instance SoR4 cel ShaderMaterial" % actor_id)
+		_assert_true(fighter.cutout_rig != null and fighter.cutout_rig.has_valid_textures(), "%s CutoutRig loaded painted SoR4 modular textures" % actor_id)
 
 		# Verify every manifest clip exists & attack hitboxes ONLY enable on declared hitbox_frames + reset on final frame
 		var spec: Dictionary = actors[actor_id] as Dictionary
@@ -116,12 +123,13 @@ func _audit_manifest_and_hitboxes() -> void:
 
 
 func _audit_stage1_hierarchy_and_props() -> void:
-	print("-> Auditing Section 3.2 Stage01BambooHollow hierarchy, Y-sort, and destructible Kawm basket...")
+	print("-> Auditing Section 3.2 Stage01BambooHollow hierarchy, Y-sort, WorldEnvironment, and destructible Kawm basket...")
 	var stage_scene: PackedScene = load("res://levels/stage_01_bamboo.tscn") as PackedScene
 	var stage: Node2D = stage_scene.instantiate() as Node2D
 	get_tree().root.add_child(stage)
 	await get_tree().process_frame
 
+	_assert_true(stage.get_node_or_null("WorldEnvironment") is WorldEnvironment, "Stage has WorldEnvironment color grading")
 	_assert_true(stage.get_node_or_null("ParallaxSky") is Parallax2D, "Stage has ParallaxSky")
 	_assert_true(stage.get_node_or_null("ParallaxKarstMountains") is Parallax2D, "Stage has ParallaxKarstMountains")
 	_assert_true(stage.get_node_or_null("ParallaxHmongVillage") is Parallax2D, "Stage has ParallaxHmongVillage")
