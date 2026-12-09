@@ -20,6 +20,8 @@ func enter(payload: Dictionary = {}) -> void:
 	_settled = false
 	_getting_up = false
 	fighter.current_pose = "knockdown"
+	if not _fatal:
+		fighter.invuln_timer = maxf(fighter.invuln_timer, 1.45)
 	fighter.play_anim("knockdown_air", true)
 	if fighter.z_height <= 1.0 and fighter.z_velocity <= 0.0:
 		fighter.start_jump(250.0, false)

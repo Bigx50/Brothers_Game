@@ -46,12 +46,11 @@ func _configure_ui_input_bindings() -> void:
 			if not InputMap.action_has_event(dst_act, ev):
 				InputMap.action_add_event(dst_act, ev)
 
-	# Allow primary attack key (J) to activate focused UI controls alongside Enter/Space
-	if InputMap.has_action(&"ui_accept"):
-		var j_ev: InputEventKey = InputEventKey.new()
-		j_ev.keycode = KEY_J
-		if not InputMap.action_has_event(&"ui_accept", j_ev):
-			InputMap.action_add_event(&"ui_accept", j_ev)
+	# Mirror primary/alt attack bindings (J, Z, Gamepad Face-West) onto ui_accept alongside Enter/Space
+	if InputMap.has_action(&"p1_attack") and InputMap.has_action(&"ui_accept"):
+		for atk_ev: InputEvent in InputMap.action_get_events(&"p1_attack"):
+			if not InputMap.action_has_event(&"ui_accept", atk_ev):
+				InputMap.action_add_event(&"ui_accept", atk_ev)
 
 
 func ensure_translations_loaded() -> void:

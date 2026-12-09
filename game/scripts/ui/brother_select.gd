@@ -30,7 +30,31 @@ func _ready() -> void:
 	_selected_index = maxi(0, ProgressionManager.CHARACTER_ORDER.find(GameManager.selected_character_id))
 	_build_shop_button()
 	_build_roster_cards()
+	_wire_footer_hint_clicks()
 	_refresh_selection()
+
+
+func _wire_footer_hint_clicks() -> void:
+	start_hint.mouse_filter = Control.MOUSE_FILTER_STOP
+	start_hint.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	start_hint.gui_input.connect(func(ev: InputEvent) -> void:
+		if _confirming:
+			return
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_confirm_selection()
+	)
+	back_hint.mouse_filter = Control.MOUSE_FILTER_STOP
+	back_hint.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	back_hint.gui_input.connect(func(ev: InputEvent) -> void:
+		if _confirming:
+			return
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				GameManager.go_to_title()
+	)
 
 
 func _process(delta: float) -> void:

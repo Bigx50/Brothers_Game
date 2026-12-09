@@ -65,14 +65,24 @@ func _process(delta: float) -> void:
 	press_label.modulate.a = 0.45 + 0.55 * absf(sin(_blink_time * 3.0))
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if _starting:
 		return
+	var mouse_clicked: bool = false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		mouse_clicked = mb.pressed and (
+			mb.button_index == MOUSE_BUTTON_LEFT
+			or mb.button_index == MOUSE_BUTTON_RIGHT
+			or mb.button_index == MOUSE_BUTTON_MIDDLE
+		)
 	var triggered: bool = (
 		(event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo)
 		or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed)
-		or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
+		or mouse_clicked
 	)
 	if triggered:
 		_starting = true
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
 		GameManager.go_to_brother_select()

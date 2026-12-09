@@ -699,6 +699,67 @@ func _test_audit_p0_p1_p2_regressions() -> void:
 	boss.receive_hit(player, heavy)
 	_assert_true(boss.state_machine.current_state_name == "hurt" and boss.cutout_rig._active_clip == "hurt_stagger", "Audit: Heavy hit on ForestTrollBoss plays hurt_stagger cleanly")
 
+	# 9. Playtest Regression: ui_accept mirrors J & Z, TitleScreen uses _input safely, BrotherSelect footer hints click
+	var has_j_accept: bool = false
+	var has_z_accept: bool = false
+	for ev: InputEvent in InputMap.action_get_events(&"ui_accept"):
+		if ev is InputEventKey:
+			var kc: int = (ev as InputEventKey).keycode
+			if kc == KEY_J:
+				has_j_accept = true
+			elif kc == KEY_Z:
+				has_z_accept = true
+	_assert_true(has_j_accept and has_z_accept, "Playtest Regression: ui_accept includes both J and Z attack/confirm keys")
+
+	var title_scene_res: PackedScene = load(GameManager.SCENE_TITLE) as PackedScene
+	var title_inst: TitleScreen = title_scene_res.instantiate() as TitleScreen
+	host.add_child(title_inst)
+	var wheel_ev: InputEventMouseButton = InputEventMouseButton.new()
+	wheel_ev.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel_ev.pressed = true
+	title_inst._input(wheel_ev)
+	_assert_true(title_inst.has_method("_input") and not title_inst._starting, "Playtest Regression: TitleScreen handles _input and ignores scroll wheel")
+	title_inst.queue_free()
+
+	var select_scene_res: PackedScene = load(GameManager.SCENE_SELECT) as PackedScene
+	var select_inst: BrotherSelectScreen = select_scene_res.instantiate() as BrotherSelectScreen
+	host.add_child(select_inst)
+	_assert_true(
+		select_inst.start_hint.mouse_filter == Control.MOUSE_FILTER_STOP and select_inst.back_hint.mouse_filter == Control.MOUSE_FILTER_STOP,
+		"Playtest Regression: BrotherSelect footer StartHint & BackHint accept mouse clicks"
+	)
+	var click_ev: InputEventMouseButton = InputEventMouseButton.new()
+	click_ev.button_index = MOUSE_BUTTON_LEFT
+	click_ev.pressed = true
+	select_inst.start_hint.gui_input.emit(click_ev)
+	_assert_true(select_inst._confirming, "Playtest Regression: Left-clicking BrotherSelect StartHint confirms fight start")
+	select_inst.queue_free()
+
+	player.current_hp = player.max_hp
+	player.invuln_timer = 0.0
+	player.z_height = 0.0
+	player.z_velocity = 0.0
+	player.receive_hit(boss, boss.club_slam_attack)
+	_assert_true(
+		player.state_machine.current_state_name == "knockdown" and player.invuln_timer >= 1.0 and not player.is_grounded(),
+		"Playtest Regression: Knockdown grants immediate air i-frames preventing enemy juggle loops"
+	)
+	player.invuln_timer = 0.0
+	player.z_height = 0.0
+	player.z_velocity = 0.0
+	player.state_machine.transition_to("idle")
+	var light_atk: AttackData = AttackData.new()
+	light_atk.damage = 8
+	light_atk.hitstun_sec = 0.2
+	light_atk.causes_knockdown = false
+	light_atk.launch_z_velocity = 0.0
+	player.receive_hit(boss, light_atk)
+	_assert_true(
+		player.state_machine.current_state_name == "hurt" and player.invuln_timer >= 0.15,
+		"Playtest Regression: Non-knockdown hurt grants brief multi-hit mercy i-frames"
+	)
+	player.invuln_timer = 0.0
+
 	ProgressionManager.reset_progress(true)
 	ProgressionManager.save_path = orig_path
 	host.queue_free()

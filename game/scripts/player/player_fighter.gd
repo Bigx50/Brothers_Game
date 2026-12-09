@@ -382,6 +382,7 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 		state_machine.transition_to("knockdown", {"fatal": false})
 	else:
 		hitstun_timer = attack.hitstun_sec
+		invuln_timer = maxf(invuln_timer, 0.18)
 		state_machine.transition_to("hurt")
 	_emit_hud_update()
 
