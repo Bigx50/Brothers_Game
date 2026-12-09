@@ -30,6 +30,18 @@ func _ready() -> void:
 	_build_all_bgm()
 
 
+func _exit_tree() -> void:
+	if _bgm_player != null:
+		_bgm_player.stop()
+		_bgm_player.stream = null
+	for p: AudioStreamPlayer in _players:
+		if p != null:
+			p.stop()
+			p.stream = null
+	_bgm_streams.clear()
+	_streams.clear()
+
+
 func play_sfx(sfx_name: String, pitch_jitter: float = 0.06) -> void:
 	if _muted or DisplayServer.get_name() == "headless":
 		return
