@@ -35,21 +35,41 @@ CREAM = (244, 236, 216, 255)
 
 
 def make_seamless_horizontal(img: Image.Image, blend_w: int = 120) -> Image.Image:
-    """Cross-fade left/right seam so Parallax2D repeat_size tiles seamlessly."""
+    """Smoothstep cosine cross-fade left/right seam so Parallax2D repeat_size tiles seamlessly."""
     rgba = img.convert("RGBA")
     w, h = rgba.size
     out = rgba.copy()
     left_strip = rgba.crop((0, 0, blend_w, h))
     right_strip = rgba.crop((w - blend_w, 0, w, h))
-    # Build smooth linear horizontal alpha ramp
     mask = Image.new("L", (blend_w, h), 0)
     md = ImageDraw.Draw(mask)
     for x in range(blend_w):
-        md.line((x, 0, x, h), fill=int(255 * (x / max(1, blend_w - 1))))
-    # Blend left_strip onto right edge so right edge matches left edge cleanly
+        t = x / max(1.0, float(blend_w - 1))
+        smooth = 0.5 - 0.5 * math.cos(math.pi * t)
+        md.line((x, 0, x, h), fill=int(round(255.0 * smooth)))
     blended_right = Image.composite(left_strip, right_strip, mask)
     out.paste(blended_right, (w - blend_w, 0))
     return out
+
+
+def feather_trail_top_edge(img: Image.Image, base_feather: int = 34) -> Image.Image:
+    """Apply an organic undulating alpha feather to the top edge of laterite_trail_ground.png."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    for x in range(w):
+        # Seamless periodic undulation across 1920px width
+        ang1 = (x / float(w)) * math.tau * 5.0
+        ang2 = (x / float(w)) * math.tau * 13.0
+        local_feather = max(16.0, base_feather + math.sin(ang1) * 7.5 + math.cos(ang2) * 3.5)
+        max_y = min(h, int(math.ceil(local_feather)) + 2)
+        for y in range(max_y):
+            r, g, b, a = px[x, y]
+            if y < local_feather:
+                t = y / local_feather
+                smooth = t * t * (3.0 - 2.0 * t)
+                px[x, y] = (r, g, b, int(round(a * smooth)))
+    return rgba
 
 
 def key_out_white_bg(img: Image.Image, flood_only: bool = True, threshold: int = 236) -> Image.Image:
@@ -93,21 +113,21 @@ def key_out_white_bg(img: Image.Image, flood_only: bool = True, threshold: int =
 
 
 def process_painted_layers() -> None:
-    # 1. Sky (1920x720 seamless)
+    # 1. Sky (1920x720 seamless with wide 240px cosine cross-fade)
     with Image.open(SRC_DIR / "sky_highlands_src.jpg") as src:
-        sky = make_seamless_horizontal(src.resize((1920, 720), Image.Resampling.LANCZOS), 140)
+        sky = make_seamless_horizontal(src.resize((1920, 720), Image.Resampling.LANCZOS), 240)
         sky.save(STAGE_DIR / "sky_highlands.png")
 
     # 2. Misty Laos/Thailand Karst Mountains (1920x720 cutout)
     with Image.open(SRC_DIR / "karst_mountains_src.jpg") as src:
         karst = key_out_white_bg(src.resize((1920, 720), Image.Resampling.LANCZOS), flood_only=True, threshold=236)
-        karst = make_seamless_horizontal(karst, 110)
+        karst = make_seamless_horizontal(karst, 150)
         karst.save(STAGE_DIR / "karst_mountains_mist.png")
 
     # 3. Hmong Highland Timber Village Terraces (1920x720 cutout)
     with Image.open(SRC_DIR / "hmong_village_src.jpg") as src:
         vil = key_out_white_bg(src.resize((1920, 720), Image.Resampling.LANCZOS), flood_only=True, threshold=236)
-        vil = make_seamless_horizontal(vil, 100)
+        vil = make_seamless_horizontal(vil, 140)
         vil.save(STAGE_DIR / "village_terraces_bg.png")
 
     # 4. Cool-Sage Organic Bamboo Grove Mid (1920x740 full white-key cutout — crisp stalks, no ghosting)
@@ -128,13 +148,14 @@ def process_painted_layers() -> None:
                 mask_w = max(lip_fade, corner_fade * max(0.0, (y - 60) / 260.0))
                 a = fpx[x, y][3]
                 if a > 25 and mask_w > 0.02:
-                    opx[x, y] = (20, 38, 26, int(min(215, a * mask_w * 0.92)))
-        fg = fg.filter(ImageFilter.GaussianBlur(radius=1.4))
+                    opx[x, y] = (16, 30, 22, int(min(225, a * mask_w * 0.94)))
+        fg = fg.filter(ImageFilter.GaussianBlur(radius=1.6))
         fg.save(STAGE_DIR / "bamboo_canopy_fg.png")
 
-    # 6. Hand-painted Red-Ochre Laterite Trail Ground (1920x520 seamless)
+    # 6. Hand-painted Red-Ochre Laterite Trail Ground (1920x520 seamless + organic top feather)
     with Image.open(SRC_DIR / "laterite_trail_src.jpg") as src:
-        trail = make_seamless_horizontal(src.resize((1920, 520), Image.Resampling.LANCZOS), 140)
+        trail = make_seamless_horizontal(src.resize((1920, 520), Image.Resampling.LANCZOS), 160)
+        trail = feather_trail_top_edge(trail, base_feather=36)
         trail.save(STAGE_DIR / "laterite_trail_ground.png")
 
 
@@ -298,6 +319,38 @@ def gen_props_hazards_and_vfx() -> None:
         gcd.line((110, 50, mx, my, tx, ty), fill=INK, width=3)
     gc.save(VFX_DIR / "ground_crack.png")
 
+    # 4. Smooth radial PointLight2D falloff texture (256x256)
+    light_img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    lpx = light_img.load()
+    for y in range(256):
+        dy = (y - 127.5) / 127.5
+        for x in range(256):
+            dx = (x - 127.5) / 127.5
+            r = math.sqrt(dx * dx + dy * dy)
+            if r < 1.0:
+                falloff = (1.0 - r * r) ** 2.1
+                v = int(round(255.0 * falloff))
+                lpx[x, y] = (v, v, v, v)
+    light_img.save(VFX_DIR / "light_radial_soft.png")
+
+    # 5. Soft glowing golden sun-mote / firefly particle (24x24)
+    mote = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    mpx = mote.load()
+    for y in range(24):
+        dy = (y - 11.5) / 11.5
+        for x in range(24):
+            dx = (x - 11.5) / 11.5
+            r = math.sqrt(dx * dx + dy * dy)
+            if r < 1.0:
+                core = max(0.0, 1.0 - r * 1.65)
+                halo = (1.0 - r) ** 2.2
+                a = int(round(255.0 * min(1.0, halo * 0.9 + core * 0.6)))
+                rr = int(round(255.0))
+                gg = int(round(234.0 + 21.0 * core))
+                bb = int(round(145.0 + 95.0 * core))
+                mpx[x, y] = (rr, gg, bb, a)
+    mote.save(SHARED_DIR / "particle_sun_mote.png")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -324,10 +377,11 @@ def main() -> int:
     expected_shared = (
         "particle_pollen_leaf.png",
         "particle_smoke_puff.png",
+        "particle_sun_mote.png",
         "hazard_bamboo_log.png",
         "hazard_rolling_log.png",
     )
-    expected_vfx = ("hit_spark_sheet.png", "dust_puff_sheet.png", "ground_crack.png")
+    expected_vfx = ("hit_spark_sheet.png", "dust_puff_sheet.png", "ground_crack.png", "light_radial_soft.png")
 
     if args.check:
         missing = [str(STAGE_DIR / f) for f in expected_stage if not (STAGE_DIR / f).exists()]

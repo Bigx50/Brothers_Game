@@ -36,10 +36,11 @@ func enter(payload: Dictionary = {}) -> void:
 	_attack = chain[_combo_index]
 
 	if player.pipe_uses > 0:
-		player.play_anim("pipe_attack", true)
+		player.play_anim("pipe_attack", true, "pipe_attack")
 	else:
 		var clip_num: int = clampi(_combo_index + 1, 1, 4)
-		player.play_anim("attack_%d" % clip_num, true)
+		var rig_clip: String = _attack.attack_id if not _attack.attack_id.is_empty() else ("attack_%d" % clip_num)
+		player.play_anim("attack_%d" % clip_num, true, rig_clip)
 
 
 func exit() -> void:

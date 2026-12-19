@@ -33,10 +33,15 @@ var _stage_start_level: int = 1
 var _stage_start_xp: int = 0
 var _active_wave_enemies: Array[EnemyFighter] = []
 var _zones: Array[Dictionary] = []
+var _flash_light_energy: float = 0.0
+var _light_time: float = 0.0
 
 @onready var y_sort_entities: Node2D = $YSortEntities
 @onready var token_manager: AttackTokenManager = $AttackTokenManager
 @onready var stage_camera: StageCamera = $StageCamera
+@onready var shrine_light: PointLight2D = get_node_or_null("StageLighting/SpiritMarkerLanternLight") as PointLight2D
+@onready var gate_light: PointLight2D = get_node_or_null("StageLighting/VillageGateHearthLight") as PointLight2D
+@onready var combat_flash_light: PointLight2D = get_node_or_null("StageLighting/CombatFlashLight") as PointLight2D
 
 
 func _ready() -> void:
@@ -45,8 +50,22 @@ func _ready() -> void:
 	_setup_zones()
 	_spawn_player()
 	CombatEventBus.enemy_defeated.connect(_on_enemy_defeated)
+	CombatEventBus.special_cutin_requested.connect(_on_special_light_pulse)
+	CombatEventBus.level_up_fx_requested.connect(_on_level_up_light_pulse)
+	CombatEventBus.screen_shake_requested.connect(_on_shake_light_pulse)
 	CombatEventBus.wave_banner_requested.emit("ui_stage1_name_01")
 	_play_stage_intro()
+
+
+func _exit_tree() -> void:
+	if CombatEventBus.enemy_defeated.is_connected(_on_enemy_defeated):
+		CombatEventBus.enemy_defeated.disconnect(_on_enemy_defeated)
+	if CombatEventBus.special_cutin_requested.is_connected(_on_special_light_pulse):
+		CombatEventBus.special_cutin_requested.disconnect(_on_special_light_pulse)
+	if CombatEventBus.level_up_fx_requested.is_connected(_on_level_up_light_pulse):
+		CombatEventBus.level_up_fx_requested.disconnect(_on_level_up_light_pulse)
+	if CombatEventBus.screen_shake_requested.is_connected(_on_shake_light_pulse):
+		CombatEventBus.screen_shake_requested.disconnect(_on_shake_light_pulse)
 
 
 func _setup_zones() -> void:
@@ -147,8 +166,47 @@ func _physics_process(delta: float) -> void:
 	if player == null:
 		return
 	elapsed_time += delta
+	_update_stage_lighting(delta)
 	_update_camera(delta)
 	_check_zone_progression()
+
+
+func _update_stage_lighting(delta: float) -> void:
+	_light_time += delta
+	if shrine_light != null:
+		shrine_light.energy = 0.74 + sin(_light_time * 5.2) * 0.08 + sin(_light_time * 11.7) * 0.04
+	if gate_light != null:
+		gate_light.energy = 0.66 + sin(_light_time * 3.8 + 1.1) * 0.06
+	if combat_flash_light != null and _flash_light_energy > 0.0:
+		_flash_light_energy = move_toward(_flash_light_energy, 0.0, delta * 3.4)
+		combat_flash_light.energy = _flash_light_energy
+
+
+func _trigger_combat_light(world_pos: Vector2, tint: Color, peak_energy: float) -> void:
+	if combat_flash_light == null:
+		return
+	combat_flash_light.global_position = world_pos + Vector2(0.0, -70.0)
+	combat_flash_light.color = tint
+	_flash_light_energy = maxf(_flash_light_energy, peak_energy)
+	combat_flash_light.energy = _flash_light_energy
+
+
+func _on_special_light_pulse(char_id: String, _line_id: String) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var res: CharacterStatsResource = ProgressionManager.get_character_resource(char_id)
+	var tint: Color = res.primary_color if res != null else Color(1.0, 0.86, 0.32, 1.0)
+	_trigger_combat_light(player.global_position, tint.lightened(0.25), 1.35)
+
+
+func _on_level_up_light_pulse(_char_id: String, _new_level: int, _unlocked_moves: Array) -> void:
+	if player != null and is_instance_valid(player):
+		_trigger_combat_light(player.global_position, Color(1.0, 0.92, 0.42, 1.0), 1.65)
+
+
+func _on_shake_light_pulse(intensity: float, _duration: float) -> void:
+	if intensity >= 9.0 and player != null and is_instance_valid(player):
+		_trigger_combat_light(player.global_position + Vector2(80.0, 0.0), Color(1.0, 0.68, 0.34, 1.0), 1.05)
 
 
 func _update_camera(delta: float) -> void:

@@ -50,7 +50,8 @@ func physics_update(delta: float) -> void:
 			if max_hits > 1 and _air_hits_used < max_hits:
 				player.z_velocity = maxf(player.z_velocity, 155.0)
 			player.current_pose = "attack"
-			player.play_anim("air_attack", true)
+			var air_rig_clip: String = air_atk.attack_id if not air_atk.attack_id.is_empty() else "air_attack"
+			player.play_anim("air_attack", true, air_rig_clip)
 			player.hitbox.activate(air_atk, player.facing, player.get_active_reach_multiplier())
 
 	if _air_active_timer > 0.0:

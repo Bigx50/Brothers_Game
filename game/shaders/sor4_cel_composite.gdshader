@@ -10,12 +10,12 @@ render_mode unshaded;
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
-uniform vec4 outline_color : source_color = vec4(0.118, 0.098, 0.094, 1.0);
+uniform vec4 outline_color : source_color = vec4(0.105, 0.088, 0.085, 1.0);
 uniform float outline_width : hint_range(0.0, 6.0) = 2.6;
-uniform vec4 rim_color : source_color = vec4(1.0, 0.902, 0.60, 0.72);
-uniform float rim_strength : hint_range(0.0, 1.0) = 0.45;
-uniform float cel_shadow_strength : hint_range(0.0, 0.45) = 0.14;
-uniform float halftone_strength : hint_range(0.0, 0.25) = 0.07;
+uniform vec4 rim_color : source_color = vec4(1.0, 0.88, 0.54, 0.80);
+uniform float rim_strength : hint_range(0.0, 1.0) = 0.52;
+uniform float cel_shadow_strength : hint_range(0.0, 0.45) = 0.19;
+uniform float halftone_strength : hint_range(0.0, 0.25) = 0.06;
 uniform float flash_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float telegraph_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float invuln_blink : hint_range(0.0, 1.0) = 0.0;

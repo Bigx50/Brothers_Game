@@ -760,6 +760,82 @@ func _test_audit_p0_p1_p2_regressions() -> void:
 	)
 	player.invuln_timer = 0.0
 
+	# 10. Fluid Split-Limb Overhaul & Golden-Hour Stage 1 Lighting Regressions
+	var all_actors: Array[String] = ["long", "pachai", "anong", "phouma", "bamboo_stalker", "boar_bruiser", "sling_imp", "forest_troll"]
+	var split_ok: bool = true
+	for aid: String in all_actors:
+		var test_rig: CutoutRig = CutoutRig.new()
+		host.add_child(test_rig)
+		if not test_rig.setup_actor(aid) or not test_rig.has_split_limb_textures():
+			split_ok = false
+		test_rig.queue_free()
+	_assert_true(split_ok, "Overhaul: All 8 actors load all 11 split-limb textures (pelvis + front/back thigh & shin)")
+
+	var kick_rig: CutoutRig = CutoutRig.new()
+	host.add_child(kick_rig)
+	kick_rig.setup_actor("long")
+	kick_rig.set_clip("long_roundhouse", 0.45, true)
+	kick_rig._blend_elapsed = kick_rig._blend_duration
+	kick_rig._clip_elapsed = 0.24
+	kick_rig._evaluate_pose()
+	var long_kick_rot: float = kick_rig.front_leg_pivot.rotation
+	_assert_true(long_kick_rot < -1.2, "Overhaul: Long high roundhouse articulates front_leg_pivot skyward (rot=%.2f)" % long_kick_rot)
+
+	kick_rig.setup_actor("pachai")
+	kick_rig.set_clip("pachai_rising_kick", 0.45, true)
+	kick_rig._blend_elapsed = kick_rig._blend_duration
+	kick_rig._clip_elapsed = 0.24
+	kick_rig._evaluate_pose()
+	_assert_true(kick_rig.front_leg_pivot.rotation < -1.4, "Overhaul: PaChai rising tiger kick lifts front_leg_pivot (rot=%.2f)" % kick_rig.front_leg_pivot.rotation)
+
+	kick_rig.setup_actor("anong")
+	kick_rig.set_clip("anong_snap_kick", 0.45, true)
+	kick_rig._blend_elapsed = kick_rig._blend_duration
+	kick_rig._clip_elapsed = 0.24
+	kick_rig._evaluate_pose()
+	_assert_true(kick_rig.front_leg_pivot.rotation < -1.2, "Overhaul: Anong snap kick extends front_leg_pivot (rot=%.2f)" % kick_rig.front_leg_pivot.rotation)
+
+	kick_rig.setup_actor("phouma")
+	kick_rig.set_clip("phouma_stomp_kick", 0.45, true)
+	kick_rig._blend_elapsed = kick_rig._blend_duration
+	kick_rig._clip_elapsed = 0.24
+	kick_rig._evaluate_pose()
+	_assert_true(kick_rig.front_leg_pivot.rotation < -0.8, "Overhaul: Phouma stomp kick drives front_leg_pivot (rot=%.2f)" % kick_rig.front_leg_pivot.rotation)
+
+	var enemy_idle_ok: bool = true
+	var enemy_hip_offsets: Array[float] = []
+	for eid: String in ["bamboo_stalker", "boar_bruiser", "sling_imp", "forest_troll"]:
+		kick_rig.setup_actor(eid)
+		kick_rig._anim_time = 0.35
+		kick_rig.set_clip("idle", 0.5, true)
+		kick_rig._blend_elapsed = kick_rig._blend_duration
+		kick_rig._evaluate_pose()
+		var y0: float = kick_rig.hip_pivot.position.y
+		var a0: float = kick_rig.arm_front_pivot.rotation
+		kick_rig.step_pose(0.45, false)
+		var moved: bool = absf(kick_rig.hip_pivot.position.y - y0) > 0.2 or absf(kick_rig.arm_front_pivot.rotation - a0) > 0.01
+		if not moved:
+			enemy_idle_ok = false
+		enemy_hip_offsets.append(kick_rig.torso_pivot.rotation)
+	_assert_true(enemy_idle_ok and absf(enemy_hip_offsets[0] - enemy_hip_offsets[3]) > 0.02, "Overhaul: All 4 enemy archetypes animate distinct standing idle stances")
+	kick_rig.queue_free()
+
+	var lit_stage: Node2D = (load("res://levels/stage_01_bamboo.tscn") as PackedScene).instantiate() as Node2D
+	get_tree().root.add_child(lit_stage)
+	await get_tree().process_frame
+	_assert_true(
+		lit_stage.get_node_or_null("AmbientShade") is CanvasModulate
+		and lit_stage.get_node_or_null("StageLighting/SpiritMarkerLanternLight") is PointLight2D
+		and lit_stage.get_node_or_null("StageLighting/CombatFlashLight") is PointLight2D
+		and lit_stage.get_node_or_null("GroundPlane/TrailTiles/DappledCanopyShadow") != null
+		and lit_stage.get_node_or_null("AtmosphereOverlay/VolumetricSunbeams") != null
+		and lit_stage.get_node_or_null("MistFar") is Parallax2D
+		and lit_stage.get_node_or_null("AtmosphereOverlay/CinematicVignette") != null,
+		"Overhaul: Stage 1 instantiates golden-hour CanvasModulate, PointLight2D pools, dappled shadows, mist & volumetric rays"
+	)
+	lit_stage.queue_free()
+	await get_tree().process_frame
+
 	ProgressionManager.reset_progress(true)
 	ProgressionManager.save_path = orig_path
 	host.queue_free()

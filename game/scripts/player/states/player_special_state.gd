@@ -18,7 +18,8 @@ func enter(payload: Dictionary = {}) -> void:
 	_hitbox_on = false
 	player.current_pose = "special"
 	player.invuln_timer = maxf(player.invuln_timer, _attack.windup_sec + _attack.active_sec + 0.12)
-	player.play_anim("special_%d" % clampi(slot_index, 1, 2), true)
+	var spec_rig_clip: String = _attack.attack_id if not _attack.attack_id.is_empty() else ("special_%d" % clampi(slot_index, 1, 2))
+	player.play_anim("special_%d" % clampi(slot_index, 1, 2), true, spec_rig_clip)
 	AudioManager.play_sfx("special_burst")
 	CombatEventBus.screen_shake_requested.emit(6.0, 0.18)
 	if not _attack.callout_id.is_empty():

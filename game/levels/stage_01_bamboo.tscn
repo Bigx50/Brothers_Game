@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/stages/stage_01_bamboo_hollow.gd" id="1_stage"]
 [ext_resource type="Script" path="res://scripts/ai/attack_token_manager.gd" id="2_tokens"]
@@ -18,17 +18,23 @@
 [ext_resource type="Texture2D" path="res://art/stages/stage_01_bamboo/sunbeam_shafts.png" id="16_sunbeams"]
 [ext_resource type="Texture2D" path="res://art/shared/particle_pollen_leaf.png" id="17_pollen"]
 [ext_resource type="Texture2D" path="res://art/shared/particle_smoke_puff.png" id="18_smoke"]
+[ext_resource type="Texture2D" path="res://art/shared/particle_sun_mote.png" id="19_mote"]
+[ext_resource type="Texture2D" path="res://art/vfx/light_radial_soft.png" id="20_light"]
+[ext_resource type="Shader" path="res://shaders/dappled_canopy_shadow.gdshader" id="21_dapple"]
+[ext_resource type="Shader" path="res://shaders/volumetric_sunbeams.gdshader" id="22_rays"]
+[ext_resource type="Shader" path="res://shaders/depth_mist_band.gdshader" id="23_mist"]
+[ext_resource type="Shader" path="res://shaders/vignette_grade.gdshader" id="24_vignette"]
 
 [sub_resource type="Environment" id="stage1_env"]
 background_mode = 3
 glow_enabled = true
-glow_intensity = 0.45
-glow_bloom = 0.12
-glow_hdr_threshold = 0.92
+glow_intensity = 0.55
+glow_bloom = 0.16
+glow_hdr_threshold = 0.88
 adjustment_enabled = true
-adjustment_brightness = 1.03
-adjustment_contrast = 1.05
-adjustment_saturation = 1.08
+adjustment_brightness = 0.99
+adjustment_contrast = 1.09
+adjustment_saturation = 0.94
 
 [sub_resource type="ShaderMaterial" id="bamboo_sway_mat"]
 shader = ExtResource("5_sway")
@@ -42,6 +48,45 @@ shader_parameter/sway_speed = 1.3
 shader_parameter/sway_strength = 14.0
 shader_parameter/phase_scale = 0.005
 
+[sub_resource type="ShaderMaterial" id="mist_far_mat"]
+shader = ExtResource("23_mist")
+shader_parameter/mist_color = Color(0.74, 0.86, 0.84, 0.34)
+shader_parameter/drift_speed = 0.018
+shader_parameter/density = 0.88
+
+[sub_resource type="ShaderMaterial" id="mist_mid_mat"]
+shader = ExtResource("23_mist")
+shader_parameter/mist_color = Color(0.86, 0.87, 0.74, 0.24)
+shader_parameter/drift_speed = -0.024
+shader_parameter/density = 0.82
+
+[sub_resource type="ShaderMaterial" id="mist_trail_mat"]
+shader = ExtResource("23_mist")
+shader_parameter/mist_color = Color(0.32, 0.44, 0.36, 0.28)
+shader_parameter/drift_speed = 0.015
+shader_parameter/density = 0.78
+
+[sub_resource type="ShaderMaterial" id="dapple_mat"]
+shader = ExtResource("21_dapple")
+shader_parameter/shadow_tint = Color(0.05, 0.13, 0.11, 0.26)
+shader_parameter/wind_speed = 0.42
+shader_parameter/pattern_scale = 6.5
+
+[sub_resource type="ShaderMaterial" id="volumetric_rays_mat"]
+shader = ExtResource("22_rays")
+shader_parameter/ray_color = Color(1, 0.86, 0.52, 0.36)
+shader_parameter/ray_angle = -0.38
+shader_parameter/ray_speed = 0.26
+
+[sub_resource type="ShaderMaterial" id="vignette_mat"]
+shader = ExtResource("24_vignette")
+shader_parameter/vignette_color = Color(0.04, 0.09, 0.11, 0.36)
+shader_parameter/inner_radius = 0.54
+shader_parameter/outer_radius = 1.08
+
+[sub_resource type="CanvasItemMaterial" id="add_blend_mat"]
+blend_mode = 1
+
 [sub_resource type="ParticleProcessMaterial" id="pollen_mat"]
 emission_shape = 3
 emission_box_extents = Vector3(960, 420, 1)
@@ -52,7 +97,19 @@ initial_velocity_max = 46.0
 gravity = Vector3(0, 6, 0)
 scale_min = 0.45
 scale_max = 0.95
-color = Color(1, 0.92, 0.68, 0.85)
+color = Color(1, 0.92, 0.68, 0.78)
+
+[sub_resource type="ParticleProcessMaterial" id="sun_mote_mat"]
+emission_shape = 3
+emission_box_extents = Vector3(960, 460, 1)
+direction = Vector3(0.18, -0.42, 0)
+spread = 52.0
+initial_velocity_min = 8.0
+initial_velocity_max = 26.0
+gravity = Vector3(0, -3, 0)
+scale_min = 0.35
+scale_max = 1.05
+color = Color(1, 0.9, 0.56, 0.86)
 
 [sub_resource type="ParticleProcessMaterial" id="smoke_mat"]
 emission_shape = 3
@@ -64,10 +121,13 @@ initial_velocity_max = 26.0
 gravity = Vector3(0, -4, 0)
 scale_min = 0.4
 scale_max = 0.9
-color = Color(0.95, 0.96, 0.94, 0.45)
+color = Color(0.95, 0.96, 0.94, 0.42)
 
 [node name="Stage01BambooHollow" type="Node2D"]
 script = ExtResource("1_stage")
+
+[node name="AmbientShade" type="CanvasModulate" parent="."]
+color = Color(0.84, 0.88, 0.92, 1)
 
 [node name="ParallaxSky" type="Parallax2D" parent="."]
 scroll_scale = Vector2(0.05, 0)
@@ -84,8 +144,21 @@ repeat_size = Vector2(1920, 0)
 repeat_times = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxKarstMountains"]
+modulate = Color(0.92, 0.95, 0.98, 1)
 centered = false
 texture = ExtResource("7_karst")
+
+[node name="MistFar" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.22, 0)
+repeat_size = Vector2(1920, 0)
+repeat_times = 3
+
+[node name="Band" type="ColorRect" parent="MistFar"]
+material = SubResource("mist_far_mat")
+offset_top = 310.0
+offset_right = 1920.0
+offset_bottom = 660.0
+mouse_filter = 2
 
 [node name="ParallaxHmongVillage" type="Parallax2D" parent="."]
 scroll_scale = Vector2(0.35, 0)
@@ -93,6 +166,7 @@ repeat_size = Vector2(1920, 0)
 repeat_times = 3
 
 [node name="Sprite2D" type="Sprite2D" parent="ParallaxHmongVillage"]
+modulate = Color(0.95, 0.95, 0.94, 1)
 centered = false
 texture = ExtResource("8_village")
 
@@ -124,6 +198,18 @@ texture = ExtResource("18_smoke")
 lifetime = 3.8
 process_material = SubResource("smoke_mat")
 
+[node name="MistMid" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.48, 0)
+repeat_size = Vector2(1920, 0)
+repeat_times = 3
+
+[node name="Band" type="ColorRect" parent="MistMid"]
+material = SubResource("mist_mid_mat")
+offset_top = 415.0
+offset_right = 1920.0
+offset_bottom = 685.0
+mouse_filter = 2
+
 [node name="ParallaxBambooMid" type="Parallax2D" parent="."]
 scroll_scale = Vector2(0.6, 0)
 repeat_size = Vector2(1920, 0)
@@ -135,6 +221,13 @@ centered = false
 texture = ExtResource("9_mid")
 
 [node name="GroundPlane" type="Node2D" parent="."]
+
+[node name="MistTrailEdge" type="ColorRect" parent="GroundPlane"]
+material = SubResource("mist_trail_mat")
+offset_top = 490.0
+offset_right = 5760.0
+offset_bottom = 625.0
+mouse_filter = 2
 
 [node name="TrailTiles" type="Node2D" parent="GroundPlane"]
 
@@ -153,19 +246,31 @@ position = Vector2(3840, 560)
 centered = false
 texture = ExtResource("10_trail")
 
+[node name="DappledCanopyShadow" type="ColorRect" parent="GroundPlane/TrailTiles"]
+z_index = 1
+material = SubResource("dapple_mat")
+offset_top = 560.0
+offset_right = 5760.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
 [node name="LandmarkZone1VillageGate" type="Sprite2D" parent="GroundPlane/TrailTiles"]
+z_index = 2
 position = Vector2(420, 495)
 texture = ExtResource("12_gate")
 
 [node name="LandmarkZone2SpiritMarker" type="Sprite2D" parent="GroundPlane/TrailTiles"]
+z_index = 2
 position = Vector2(2040, 520)
 texture = ExtResource("13_shrine")
 
 [node name="LandmarkZone3TimberBridge" type="Sprite2D" parent="GroundPlane/TrailTiles"]
+z_index = 2
 position = Vector2(3440, 780)
 texture = ExtResource("14_bridge")
 
 [node name="LandmarkZone4TrollClearing" type="Sprite2D" parent="GroundPlane/TrailTiles"]
+z_index = 2
 position = Vector2(4740, 780)
 texture = ExtResource("15_clearing")
 
@@ -178,6 +283,50 @@ polygon = PackedVector2Array(0, 520, 5760, 520, 5760, 610, 0, 610)
 
 [node name="BottomBoundary" type="CollisionPolygon2D" parent="GroundPlane/WalkableBounds"]
 polygon = PackedVector2Array(0, 965, 5760, 965, 5760, 1080, 0, 1080)
+
+[node name="StageLighting" type="Node2D" parent="."]
+
+[node name="VillageGateHearthLight" type="PointLight2D" parent="StageLighting"]
+position = Vector2(420, 620)
+color = Color(1, 0.78, 0.38, 1)
+energy = 0.68
+texture = ExtResource("20_light")
+texture_scale = 3.2
+
+[node name="Zone1SunPool" type="PointLight2D" parent="StageLighting"]
+position = Vector2(1180, 740)
+color = Color(1, 0.88, 0.56, 1)
+energy = 0.52
+texture = ExtResource("20_light")
+texture_scale = 3.8
+
+[node name="SpiritMarkerLanternLight" type="PointLight2D" parent="StageLighting"]
+position = Vector2(2040, 565)
+color = Color(1, 0.72, 0.3, 1)
+energy = 0.76
+texture = ExtResource("20_light")
+texture_scale = 2.9
+
+[node name="CreekBridgeSunPool" type="PointLight2D" parent="StageLighting"]
+position = Vector2(3440, 770)
+color = Color(0.96, 0.9, 0.62, 1)
+energy = 0.56
+texture = ExtResource("20_light")
+texture_scale = 4.2
+
+[node name="BossClearingSunPool" type="PointLight2D" parent="StageLighting"]
+position = Vector2(4740, 760)
+color = Color(1, 0.82, 0.44, 1)
+energy = 0.74
+texture = ExtResource("20_light")
+texture_scale = 5.4
+
+[node name="CombatFlashLight" type="PointLight2D" parent="StageLighting"]
+position = Vector2(420, 760)
+color = Color(1, 0.9, 0.48, 1)
+energy = 0.0
+texture = ExtResource("20_light")
+texture_scale = 3.6
 
 [node name="YSortEntities" type="Node2D" parent="."]
 y_sort_enabled = true
@@ -197,7 +346,17 @@ texture = ExtResource("11_fg")
 [node name="AtmosphereOverlay" type="CanvasLayer" parent="."]
 layer = 5
 
+[node name="VolumetricSunbeams" type="ColorRect" parent="AtmosphereOverlay"]
+material = SubResource("volumetric_rays_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
 [node name="SunbeamShafts" type="TextureRect" parent="AtmosphereOverlay"]
+modulate = Color(1, 0.94, 0.78, 0.22)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -210,10 +369,27 @@ stretch_mode = 6
 
 [node name="GoldenPollen" type="GPUParticles2D" parent="AtmosphereOverlay"]
 position = Vector2(960, 420)
-amount = 36
+amount = 28
 texture = ExtResource("17_pollen")
 lifetime = 6.0
 process_material = SubResource("pollen_mat")
+
+[node name="SunMotes" type="GPUParticles2D" parent="AtmosphereOverlay"]
+material = SubResource("add_blend_mat")
+position = Vector2(960, 480)
+amount = 34
+texture = ExtResource("19_mote")
+lifetime = 5.2
+process_material = SubResource("sun_mote_mat")
+
+[node name="CinematicVignette" type="ColorRect" parent="AtmosphereOverlay"]
+material = SubResource("vignette_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="AttackTokenManager" type="Node" parent="."]
 script = ExtResource("2_tokens")

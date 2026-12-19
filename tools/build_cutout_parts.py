@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from collections import deque
 from pathlib import Path
@@ -39,6 +40,8 @@ ACTORS = (
 
 # Normalized target max bounding box (width, height) per part for brothers/minions vs boss
 PART_NAMES = ("head", "torso", "arm_front", "arm_back", "legs_a", "legs_b")
+SPLIT_LEG_PARTS = ("pelvis", "thigh_front", "shin_front", "thigh_back", "shin_back")
+ALL_PART_NAMES = PART_NAMES + SPLIT_LEG_PARTS
 PART_GRID = {
     "head": (0, 0),
     "torso": (0, 1),
@@ -283,8 +286,229 @@ def generate_title_highlands_bg() -> None:
     canvas.convert("RGB").save(UI_DIR / "title_highlands_bg.png", optimize=True)
 
 
+def _centroid_x_band(img: Image.Image, y_min: int, y_max: int, fallback: float) -> float:
+    w, h = img.size
+    px = img.load()
+    xs: list[int] = []
+    for y in range(max(0, y_min), min(h, y_max + 1)):
+        for x in range(w):
+            if px[x, y][3] > 24:
+                xs.append(x)
+    return (sum(xs) / float(len(xs))) if xs else fallback
+
+
+def _center_on_joint_x(img: Image.Image, joint_x: float, pad: int = 4) -> Image.Image:
+    bbox = img.getbbox()
+    if bbox is None:
+        return img
+    x0, y0, x1, y1 = bbox
+    cropped = img.crop(bbox)
+    cw, ch = cropped.size
+    rel_jx = joint_x - x0
+    half_w = max(int(math.ceil(rel_jx)), int(math.ceil(cw - rel_jx))) + pad
+    out_w = max(8, half_w * 2)
+    out_h = max(8, ch + pad * 2)
+    out = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+    paste_x = int(round(half_w - rel_jx))
+    out.paste(cropped, (paste_x, pad))
+    return out
+
+
+def _darken_rgba(img: Image.Image, factor: float = 0.92) -> Image.Image:
+    rgba = img.convert("RGBA").copy()
+    w, h = rgba.size
+    px = rgba.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a > 0:
+                px[x, y] = (int(r * factor), int(g * factor), int(b * factor), a)
+    return rgba
+
+
+def _split_leg_at_knee(leg_img: Image.Image, is_back: bool) -> tuple[Image.Image, Image.Image]:
+    """Partition a single full leg into knee-capped thigh and shin centered on hip/knee pivots."""
+    w, h = leg_img.size
+    bbox = leg_img.getbbox()
+    if bbox is None:
+        empty = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        return empty, empty
+    x0, y0, x1, y1 = bbox
+    lh = max(12, y1 - y0)
+    knee_y = y0 + int(round(lh * 0.45))
+    ov = max(6, int(round(lh * 0.085)))
+
+    hip_cx = _centroid_x_band(leg_img, y0, y0 + max(4, int(lh * 0.16)), (x0 + x1) * 0.5)
+    knee_cx = _centroid_x_band(leg_img, knee_y - 4, knee_y + 4, (x0 + x1) * 0.5)
+
+    # Measure leg width near knee for rounded knee-cap radius
+    px = leg_img.load()
+    knee_xs = [x for x in range(w) if 0 <= knee_y < h and px[x, knee_y][3] > 24]
+    knee_r = max(10.0, ((knee_xs[-1] - knee_xs[0]) * 0.55) if len(knee_xs) >= 2 else (x1 - x0) * 0.35)
+
+    thigh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    shin = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    tpx = thigh.load()
+    spx = shin.load()
+
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            col = px[x, y]
+            if col[3] == 0:
+                continue
+            # Thigh includes everything above knee_y + rounded bottom cap down to knee_y + ov
+            if y <= knee_y:
+                tpx[x, y] = col
+            elif y <= knee_y + ov:
+                dist = math.hypot((x - knee_cx) / max(1.0, knee_r), (y - knee_y) / max(1.0, float(ov)))
+                if dist <= 1.05:
+                    tpx[x, y] = col
+            # Shin includes everything below knee_y + rounded top cap up to knee_y - ov
+            if y >= knee_y:
+                spx[x, y] = col
+            elif y >= knee_y - ov:
+                dist = math.hypot((x - knee_cx) / max(1.0, knee_r), (knee_y - y) / max(1.0, float(ov)))
+                if dist <= 1.05:
+                    spx[x, y] = col
+
+    thigh = remove_tiny_specks(thigh, min_pixels=24)
+    shin = remove_tiny_specks(shin, min_pixels=24)
+    if is_back:
+        thigh = _darken_rgba(thigh, 0.91)
+        shin = _darken_rgba(shin, 0.91)
+
+    return _center_on_joint_x(thigh, hip_cx, pad=4), _center_on_joint_x(shin, knee_cx, pad=4)
+
+
+def extract_split_legs(legs_img: Image.Image) -> dict[str, Image.Image]:
+    """Split a painted legs_a silhouette into pelvis + front/back articulated thigh & shin pieces."""
+    rgba = legs_img.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+
+    # Locate crotch apex (highest row with two distinct opaque spans separated by a >=3px transparent gap)
+    crotch_y = int(round(h * 0.38))
+    crotch_x = w // 2
+    for y in range(int(h * 0.14), int(h * 0.74)):
+        xs = [x for x in range(w) if px[x, y][3] > 24]
+        if len(xs) < 6:
+            continue
+        x0, x1 = xs[0], xs[-1]
+        # Find longest transparent run inside [x0+4, x1-4]
+        best_run = (0, 0, 0)
+        run_start = -1
+        for x in range(x0 + 4, x1 - 3):
+            if px[x, y][3] <= 24:
+                if run_start < 0:
+                    run_start = x
+            else:
+                if run_start >= 0:
+                    run_len = x - run_start
+                    if run_len > best_run[0]:
+                        best_run = (run_len, run_start, x - 1)
+                    run_start = -1
+        if run_start >= 0:
+            run_len = (x1 - 3) - run_start
+            if run_len > best_run[0]:
+                best_run = (run_len, run_start, x1 - 4)
+        if best_run[0] >= 3:
+            crotch_y = y
+            crotch_x = (best_run[1] + best_run[2]) // 2
+            break
+
+    # Pelvis cap: waistband down cleanly over hips (capped at 36% height so baggy-pants actors keep full thighs)
+    pelvis_cut = min(crotch_y, int(round(h * 0.36)))
+    pelvis_ext = max(6, int(round(h * 0.08)))
+    pelvis = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ppx = pelvis.load()
+    for y in range(0, min(h, pelvis_cut + pelvis_ext)):
+        for x in range(w):
+            col = px[x, y]
+            if col[3] == 0:
+                continue
+            if y < pelvis_cut:
+                ppx[x, y] = col
+            else:
+                t = (y - pelvis_cut) / max(1.0, float(pelvis_ext))
+                alpha_mul = max(0.0, 1.0 - t * 0.45)
+                ppx[x, y] = (col[0], col[1], col[2], int(col[3] * alpha_mul))
+    pelvis_out = _center_on_joint_x(remove_tiny_specks(pelvis, min_pixels=24), float(crotch_x), pad=4)
+
+    # Track the transparent valley row-by-row from crotch_y downward to partition back (left) vs front (right) leg
+    split_by_y: dict[int, float] = {}
+    cur_split = float(crotch_x)
+    for y in range(crotch_y, h):
+        xs = [x for x in range(w) if px[x, y][3] > 24]
+        if len(xs) >= 4:
+            x0, x1 = xs[0], xs[-1]
+            best_gap_mid = None
+            best_gap_score = 1e9
+            run_start = -1
+            for x in range(x0 + 2, x1 - 1):
+                if px[x, y][3] <= 24:
+                    if run_start < 0:
+                        run_start = x
+                else:
+                    if run_start >= 0:
+                        mid = (run_start + x - 1) * 0.5
+                        dist = abs(mid - cur_split)
+                        if dist < best_gap_score and (x - run_start) >= 2:
+                            best_gap_score = dist
+                            best_gap_mid = mid
+                        run_start = -1
+            if best_gap_mid is not None and best_gap_score < w * 0.25:
+                cur_split = cur_split * 0.4 + best_gap_mid * 0.6
+        split_by_y[y] = cur_split
+
+    # Estimate hip socket centers for back (left) and front (right) legs just below crotch_y
+    sample_y1 = min(h - 1, crotch_y + max(8, int(h * 0.14)))
+    back_xs = [x for y in range(crotch_y, sample_y1) for x in range(int(split_by_y[y])) if px[x, y][3] > 24]
+    front_xs = [x for y in range(crotch_y, sample_y1) for x in range(int(split_by_y[y]), w) if px[x, y][3] > 24]
+    back_hip_x = (sum(back_xs) / float(len(back_xs))) if back_xs else (crotch_x * 0.55)
+    front_hip_x = (sum(front_xs) / float(len(front_xs))) if front_xs else (crotch_x + (w - crotch_x) * 0.45)
+    back_hip_r = max(14.0, ((max(back_xs) - min(back_xs)) * 0.62) if len(back_xs) >= 2 else w * 0.22)
+    front_hip_r = max(14.0, ((max(front_xs) - min(front_xs)) * 0.62) if len(front_xs) >= 2 else w * 0.22)
+    hip_top_y = max(int(round(h * 0.16)), min(crotch_y - max(12, int(round(h * 0.16))), pelvis_cut - 6))
+    hip_up = max(12, crotch_y - hip_top_y)
+
+    leg_back = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    leg_front = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    lbpx = leg_back.load()
+    lfpx = leg_front.load()
+
+    for y in range(hip_top_y, h):
+        sx = split_by_y.get(y, float(crotch_x))
+        for x in range(w):
+            col = px[x, y]
+            if col[3] == 0:
+                continue
+            if y >= crotch_y:
+                if x < sx:
+                    lbpx[x, y] = col
+                else:
+                    lfpx[x, y] = col
+            else:
+                if x <= crotch_x + 4 and math.hypot((x - back_hip_x) / back_hip_r, (crotch_y - y) / float(hip_up)) <= 1.12:
+                    lbpx[x, y] = col
+                if x >= crotch_x - 4 and math.hypot((x - front_hip_x) / front_hip_r, (crotch_y - y) / float(hip_up)) <= 1.12:
+                    lfpx[x, y] = col
+
+    leg_back = remove_tiny_specks(leg_back, min_pixels=28)
+    leg_front = remove_tiny_specks(leg_front, min_pixels=28)
+
+    thigh_b, shin_b = _split_leg_at_knee(leg_back, is_back=True)
+    thigh_f, shin_f = _split_leg_at_knee(leg_front, is_back=False)
+    return {
+        "pelvis": pelvis_out,
+        "thigh_front": thigh_f,
+        "shin_front": shin_f,
+        "thigh_back": thigh_b,
+        "shin_back": shin_b,
+    }
+
+
 def build_all() -> None:
-    # 1. Slice all 8 actor cutout part sheets using a uniform scale ratio per actor
+    # 1. Slice all 8 actor cutout part sheets using a uniform scale ratio per actor + split-limb legs
     for actor_id in ACTORS:
         src_path = SRC_DIR / f"{actor_id}_parts_src.jpg"
         out_dir = RIGS_DIR / actor_id
@@ -304,10 +528,17 @@ def build_all() -> None:
             torso_bbox = keyed_parts["torso"].getbbox()
             torso_raw_h = max(1, (torso_bbox[3] - torso_bbox[1]) if torso_bbox else 200)
             uniform_scale = ACTOR_TARGET_TORSO_H[actor_id] / float(torso_raw_h)
+            scaled_parts: dict[str, Image.Image] = {}
             for part_name, keyed_img in keyed_parts.items():
                 part_img = scale_by_factor(keyed_img, uniform_scale, pad=4)
                 part_img.save(out_dir / f"{part_name}.png")
-        print(f"Sliced 6 SoR4 rig parts (uniform scale {uniform_scale:.3f}) -> {out_dir}")
+                scaled_parts[part_name] = part_img
+
+            # Extract 5 articulated lower-body parts (pelvis + front/back thigh & shin) from scaled legs_a
+            split_parts = extract_split_legs(scaled_parts["legs_a"])
+            for sname, simg in split_parts.items():
+                simg.save(out_dir / f"{sname}.png")
+        print(f"Sliced 11 SoR4 split-limb rig parts (uniform scale {uniform_scale:.3f}) -> {out_dir}")
 
     # 2. Slice 6 permanent cel-shaded weapons
     WEAPONS_DIR.mkdir(parents=True, exist_ok=True)
@@ -357,7 +588,7 @@ def build_all() -> None:
 def check_all() -> int:
     missing: list[str] = []
     for actor_id in ACTORS:
-        for part_name in PART_NAMES:
+        for part_name in ALL_PART_NAMES:
             p = RIGS_DIR / actor_id / f"{part_name}.png"
             if not p.exists():
                 missing.append(str(p))
@@ -385,7 +616,7 @@ def check_all() -> int:
     if missing:
         print("MISSING CUTOUT ASSETS:", missing, file=sys.stderr)
         return 1
-    print(f"OK: Verified {len(ACTORS) * len(PART_NAMES)} rig parts, {len(WEAPON_CELLS)} weapons, {len(WISP_GRID)} wisps, 5 smears, coin, egg roll & UI backdrops.")
+    print(f"OK: Verified {len(ACTORS) * len(ALL_PART_NAMES)} rig parts, {len(WEAPON_CELLS)} weapons, {len(WISP_GRID)} wisps, 5 smears, coin, egg roll & UI backdrops.")
     return 0
 
 

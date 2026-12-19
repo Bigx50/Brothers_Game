@@ -290,7 +290,7 @@ func apply_ground_velocity(move_vec: Vector2) -> void:
 	clamp_to_playfield()
 
 
-func play_anim(clip_name: String, force_restart: bool = false) -> void:
+func play_anim(clip_name: String, force_restart: bool = false, rig_clip_override: String = "") -> void:
 	var clip_dur: float = 0.45
 	if anim_player != null and anim_player.has_animation(StringName(clip_name)):
 		clip_dur = maxf(0.14, anim_player.get_animation(StringName(clip_name)).length)
@@ -300,7 +300,8 @@ func play_anim(clip_name: String, force_restart: bool = false) -> void:
 		elif force_restart or anim_player.current_animation != clip_name:
 			anim_player.play(StringName(clip_name))
 	if cutout_rig != null:
-		cutout_rig.set_clip(clip_name, clip_dur, force_restart)
+		var target_rig_clip: String = rig_clip_override if not rig_clip_override.is_empty() else clip_name
+		cutout_rig.set_clip(target_rig_clip, clip_dur, force_restart)
 
 
 func trigger_flash(duration: float = 0.08) -> void:

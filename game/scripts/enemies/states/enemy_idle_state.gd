@@ -9,7 +9,7 @@ func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "idle"
 	fighter.velocity = Vector2.ZERO
 	fighter.play_anim("idle")
-	_think_timer = 0.16
+	_think_timer = randf_range(0.22, 0.38)
 
 
 func physics_update(delta: float) -> void:

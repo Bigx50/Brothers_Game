@@ -27,7 +27,7 @@ meter_cost = 0.0
 
 [sub_resource type="Resource" id="atk_belly_bump"]
 script = ExtResource("2_atk")
-attack_id = "phouma_chest_bump"
+attack_id = "phouma_stomp_kick"
 damage = 19
 knockback = Vector2(195, 0)
 launch_z_velocity = 140.0

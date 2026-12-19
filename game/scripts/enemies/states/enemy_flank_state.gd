@@ -3,6 +3,7 @@ extends FighterState
 ## Non-token enemies circle and flank around the player playing walk/hop_move/walk_stomp.
 
 var _repoll_timer: float = 0.0
+var _standing_hold_timer: float = 0.0
 
 
 func enter(_payload: Dictionary = {}) -> void:
@@ -10,6 +11,7 @@ func enter(_payload: Dictionary = {}) -> void:
 	fighter.current_pose = "move"
 	fighter.play_anim(enemy.get_walk_clip_name())
 	_repoll_timer = 0.35
+	_standing_hold_timer = 0.0
 
 
 func physics_update(delta: float) -> void:
@@ -34,7 +36,16 @@ func physics_update(delta: float) -> void:
 	goal.y = clampf(goal.y, enemy.lane_min_y, enemy.lane_max_y)
 
 	var delta_vec: Vector2 = goal - enemy.global_position
-	if delta_vec.length() <= 14.0:
+	var dist: float = delta_vec.length()
+	if _standing_hold_timer > 0.0:
+		_standing_hold_timer = maxf(0.0, _standing_hold_timer - delta)
+		if dist <= 46.0:
+			enemy.current_pose = "idle"
+			enemy.play_anim("idle")
+			enemy.apply_ground_velocity(Vector2.ZERO)
+			return
+	if dist <= 26.0:
+		_standing_hold_timer = 0.45
 		enemy.current_pose = "idle"
 		enemy.play_anim("idle")
 		enemy.apply_ground_velocity(Vector2.ZERO)
