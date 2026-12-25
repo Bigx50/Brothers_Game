@@ -17,3 +17,4 @@ extends Resource
 @export var score_reward: int = 250
 @export var primary_attack: AttackData
 @export var secondary_attack: AttackData
+@export var tertiary_attack: AttackData

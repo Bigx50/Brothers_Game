@@ -24,59 +24,11 @@ func _ready() -> void:
 
 
 func _init_boss_attacks() -> void:
-	club_slam_attack = AttackData.new()
-	club_slam_attack.attack_id = "attack_club_slam"
-	club_slam_attack.damage = 26
-	club_slam_attack.knockback = Vector2(360.0, 0.0)
-	club_slam_attack.launch_z_velocity = 320.0
-	club_slam_attack.hitstun_sec = 0.38
-	club_slam_attack.hitstop_sec = 0.085
-	club_slam_attack.lane_tolerance = 44.0
-	club_slam_attack.z_min = 0.0
-	club_slam_attack.z_max = 140.0
-	club_slam_attack.hitbox_size = Vector2(210.0, 88.0)
-	club_slam_attack.hitbox_offset = Vector2(106.0, -96.0)
-	club_slam_attack.windup_sec = 4.0 / 12.0  # 0.333s >= 0.30s telegraph lead
-	club_slam_attack.active_sec = 2.0 / 12.0
-	club_slam_attack.recovery_sec = 3.0 / 12.0
-	club_slam_attack.lunge_speed = 60.0
-	club_slam_attack.causes_knockdown = true
-
-	club_sweep_attack = AttackData.new()
-	club_sweep_attack.attack_id = "attack_club_sweep"
-	club_sweep_attack.damage = 20
-	club_sweep_attack.knockback = Vector2(340.0, 0.0)
-	club_sweep_attack.launch_z_velocity = 180.0
-	club_sweep_attack.hitstun_sec = 0.32
-	club_sweep_attack.hitstop_sec = 0.07
-	club_sweep_attack.lane_tolerance = 42.0
-	club_sweep_attack.z_min = 0.0
-	club_sweep_attack.z_max = 145.0
-	club_sweep_attack.hitbox_size = Vector2(230.0, 84.0)
-	club_sweep_attack.hitbox_offset = Vector2(110.0, -110.0)
-	club_sweep_attack.windup_sec = 3.0 / 12.0
-	club_sweep_attack.active_sec = 2.0 / 12.0
-	club_sweep_attack.recovery_sec = 2.0 / 12.0
-	club_sweep_attack.lunge_speed = 90.0
-	club_sweep_attack.causes_knockdown = false
-
-	bull_charge_attack = AttackData.new()
-	bull_charge_attack.attack_id = "attack_bull_charge"
-	bull_charge_attack.damage = 28
-	bull_charge_attack.knockback = Vector2(440.0, 0.0)
-	bull_charge_attack.launch_z_velocity = 360.0
-	bull_charge_attack.hitstun_sec = 0.42
-	bull_charge_attack.hitstop_sec = 0.09
-	bull_charge_attack.lane_tolerance = 38.0
-	bull_charge_attack.z_min = 0.0
-	bull_charge_attack.z_max = 150.0
-	bull_charge_attack.hitbox_size = Vector2(180.0, 84.0)
-	bull_charge_attack.hitbox_offset = Vector2(88.0, -104.0)
-	bull_charge_attack.windup_sec = 4.0 / 12.0
-	bull_charge_attack.active_sec = 4.0 / 12.0
-	bull_charge_attack.recovery_sec = 2.0 / 12.0
-	bull_charge_attack.lunge_speed = 520.0
-	bull_charge_attack.causes_knockdown = true
+	assert(archetype != null, "ForestTrollBoss requires forest_troll.tres archetype")
+	club_slam_attack = archetype.primary_attack
+	club_sweep_attack = archetype.secondary_attack
+	bull_charge_attack = archetype.tertiary_attack
+	assert(club_slam_attack != null and club_sweep_attack != null and bull_charge_attack != null, "forest_troll.tres must define primary, secondary, and tertiary attacks")
 
 
 func start_boss_intro() -> void:
