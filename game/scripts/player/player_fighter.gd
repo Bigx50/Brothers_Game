@@ -231,7 +231,7 @@ func find_grabbable_enemy() -> FighterBase:
 		if not (node is FighterBase):
 			continue
 		var enemy: FighterBase = node as FighterBase
-		if enemy.is_dead or enemy.is_invulnerable() or not enemy.is_grounded():
+		if enemy.is_dead or enemy.is_invulnerable() or not enemy.is_grounded() or enemy.is_grabbed():
 			continue
 		if enemy.has_method("is_grabbable") and not bool(enemy.call("is_grabbable")):
 			continue
@@ -363,6 +363,8 @@ func _on_mood_changed(new_mood: String) -> void:
 
 
 func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage: int) -> void:
+	if grabbed_target != null and is_instance_valid(grabbed_target) and grabbed_target.grabbed_by == self:
+		grabbed_target.release_grab()
 	grabbed_target = null
 	hitbox.deactivate()
 	set_mood("hurt", 1.0)

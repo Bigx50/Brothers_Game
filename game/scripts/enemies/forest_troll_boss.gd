@@ -68,6 +68,7 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 	if current_hp <= 0:
 		is_dead = true
 		is_dizzy = false
+		release_grab()
 		if not _reward_emitted and archetype != null:
 			_reward_emitted = true
 			CombatEventBus.enemy_defeated.emit(archetype.xp_reward, archetype.score_reward)
@@ -80,6 +81,7 @@ func _on_hit_received(attacker: FighterBase, attack: AttackData, _final_damage: 
 	# Trigger 50% HP enrage once
 	if not enraged and float(current_hp) <= float(max_hp) * 0.5:
 		enraged = true
+		release_grab()
 		move_speed = archetype.move_speed * 1.15
 		if anim_player != null:
 			anim_player.speed_scale = 1.15

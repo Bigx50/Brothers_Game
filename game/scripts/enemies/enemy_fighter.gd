@@ -107,6 +107,7 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 
 	if current_hp <= 0:
 		is_dead = true
+		release_grab()
 		if not _reward_emitted and archetype != null:
 			_reward_emitted = true
 			CombatEventBus.enemy_defeated.emit(archetype.xp_reward, archetype.score_reward)
@@ -116,6 +117,7 @@ func _on_hit_received(_attacker: FighterBase, attack: AttackData, _final_damage:
 		return
 
 	if attack.causes_knockdown or not is_grounded():
+		release_grab()
 		state_machine.transition_to("knockdown", {"fatal": false})
 	else:
 		hitstun_timer = attack.hitstun_sec

@@ -15,6 +15,10 @@ func enter(_payload: Dictionary = {}) -> void:
 
 
 func physics_update(delta: float) -> void:
+	if fighter.is_grabbed():
+		fighter.knockback_velocity = Vector2.ZERO
+		fighter.apply_ground_velocity(Vector2.ZERO)
+		return
 	fighter.hitstun_timer = maxf(0.0, fighter.hitstun_timer - delta)
 	fighter.apply_ground_velocity(fighter.knockback_velocity)
 	fighter.knockback_velocity = fighter.knockback_velocity.move_toward(Vector2.ZERO, 950.0 * delta)
