@@ -81,9 +81,6 @@ static func _build_single_clip(clip_spec: Dictionary, columns: int, step_sec: fl
 	var start_col: int = int(clip_spec.get("start_col", 0))
 	var is_loop: bool = bool(clip_spec.get("loop", false))
 	var raw_hitbox_frames: Array = clip_spec.get("hitbox_frames", []) as Array
-	var hitbox_set: Dictionary = {}
-	for f_var: Variant in raw_hitbox_frames:
-		hitbox_set[int(f_var)] = true
 
 	var anim: Animation = Animation.new()
 	anim.step = step_sec
@@ -98,17 +95,8 @@ static func _build_single_clip(clip_spec: Dictionary, columns: int, step_sec: fl
 		var frame_idx: int = row * columns + start_col + i
 		anim.track_insert_key(frame_track, float(i) * step_sec, frame_idx)
 
-	# Track 1: Strict Hitbox disabled keyframing (enabled ONLY on declared hitbox_frames, ALWAYS disabled on final frame)
-	if not hitbox_set.is_empty():
-		var hb_track: int = anim.add_track(Animation.TYPE_VALUE)
-		anim.track_set_path(hb_track, HITBOX_DISABLED_PATH)
-		anim.value_track_set_update_mode(hb_track, Animation.UPDATE_DISCRETE)
-		for i: int in range(frame_count):
-			var is_final: bool = (i == frame_count - 1)
-			var is_active: bool = hitbox_set.has(i) and not is_final
-			anim.track_insert_key(hb_track, float(i) * step_sec, not is_active)
-
-	# Track 2: Optional VFX/SFX method callbacks (dust puffs, ground cracks, swing SFX)
+	# Combat states own Hitbox.activate()/deactivate(); clips never key CollisionShape2D:disabled.
+	# Track 1: Optional VFX/SFX method callbacks (dust puffs, ground cracks, swing SFX)
 	var dust_frames: Array = clip_spec.get("dust_frames", []) as Array
 	var crack_frame: int = int(clip_spec.get("ground_crack_frame", -1))
 	var is_heavy: bool = bool(clip_spec.get("heavy", false))

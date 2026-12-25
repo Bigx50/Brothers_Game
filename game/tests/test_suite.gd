@@ -475,7 +475,14 @@ func _test_castle_crashers_rpg_and_shop() -> void:
 	player.hitbox.activate(player.launcher_attack, 1, 1.0)
 	await get_tree().physics_frame
 	_assert_true(player.hitbox.active and not hb_shape.disabled, "P0 Regression: Lv 4 Launcher hitbox shape stays enabled during active window")
+	# Same-frame deactivate -> immediate activate must not be clobbered by deferred disable
 	player.hitbox.deactivate()
+	player.hitbox.activate(player.stats_resource.combo_attacks[0], 1, 1.0)
+	await get_tree().physics_frame
+	_assert_true(player.hitbox.active and not hb_shape.disabled and player.hitbox.monitoring, "P0 Regression: Same-frame deactivate->activate keeps Hitbox enabled")
+	player.hitbox.deactivate()
+	await get_tree().physics_frame
+	_assert_true(not player.hitbox.active and hb_shape.disabled and not player.hitbox.monitoring, "P0 Regression: Hitbox.deactivate() disables shape and monitoring cleanly")
 
 	# 9. P0 Regression: PlayerGrabState plays grab_throw release animation before returning to idle
 	var grab_enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter

@@ -87,7 +87,8 @@ func _audit_manifest_and_hitboxes() -> void:
 		_assert_true(composite != null and cmat != null and cmat.resource_local_to_scene, "%s VisualPivot/CharacterComposite CanvasGroup uses per-instance SoR4 cel ShaderMaterial" % actor_id)
 		_assert_true(fighter.cutout_rig != null and fighter.cutout_rig.has_valid_textures(), "%s CutoutRig loaded painted SoR4 modular textures" % actor_id)
 
-		# Verify every manifest clip exists & attack hitboxes ONLY enable on declared hitbox_frames + reset on final frame
+		# Verify every manifest clip exists, never keys Hitbox/CollisionShape2D:disabled (combat states own hitboxes),
+		# and keeps declared hitbox_frames strictly before the final recovery frame.
 		var spec: Dictionary = actors[actor_id] as Dictionary
 		var clips: Dictionary = spec.get("clips", {}) as Dictionary
 		var ap: AnimationPlayer = fighter.get_node("AnimationPlayer") as AnimationPlayer
@@ -96,24 +97,17 @@ func _audit_manifest_and_hitboxes() -> void:
 			var clip_spec: Dictionary = clips[clip_name] as Dictionary
 			_assert_true(ap.has_animation(StringName(clip_name)), "%s AnimationPlayer has clip '%s'" % [actor_id, clip_name])
 			var anim: Animation = ap.get_animation(StringName(clip_name))
+			var track_idx: int = anim.find_track(AnimClipSpec.HITBOX_DISABLED_PATH, Animation.TYPE_VALUE)
+			_assert_true(track_idx == -1, "%s '%s' has no baked Hitbox/CollisionShape2D:disabled track" % [actor_id, clip_name])
 			var hb_frames: Array = clip_spec.get("hitbox_frames", []) as Array
 			if not hb_frames.is_empty():
-				var track_idx: int = anim.find_track(AnimClipSpec.HITBOX_DISABLED_PATH, Animation.TYPE_VALUE)
-				_assert_true(track_idx >= 0, "%s '%s' has Hitbox/CollisionShape2D:disabled track" % [actor_id, clip_name])
-				if track_idx >= 0:
-					var frame_count: int = int(clip_spec.get("frames", 1))
-					var expected_set: Dictionary = {}
-					for hf: Variant in hb_frames:
-						expected_set[int(hf)] = true
-					var all_match: bool = true
-					for fi: int in range(frame_count):
-						var key_val: bool = bool(anim.track_get_key_value(track_idx, fi))
-						var should_be_disabled: bool = (fi == frame_count - 1) or (not expected_set.has(fi))
-						if key_val != should_be_disabled:
-							all_match = false
-					var last_disabled: bool = bool(anim.track_get_key_value(track_idx, frame_count - 1))
-					_assert_true(all_match, "%s '%s' hitbox enables ONLY on declared hitbox_frames" % [actor_id, clip_name])
-					_assert_true(last_disabled, "%s '%s' resets hitbox disabled=true on final frame" % [actor_id, clip_name])
+				var frame_count: int = int(clip_spec.get("frames", 1))
+				var valid_window: bool = true
+				for hf: Variant in hb_frames:
+					var frame_idx: int = int(hf)
+					if frame_idx < 0 or frame_idx >= frame_count - 1:
+						valid_window = false
+				_assert_true(valid_window, "%s '%s' manifest hitbox_frames end before final recovery frame" % [actor_id, clip_name])
 
 		fighter.queue_free()
 		await get_tree().process_frame
