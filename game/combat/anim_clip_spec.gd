@@ -45,8 +45,14 @@ static func get_clip_timing(actor_id: String, clip_name: String) -> Dictionary:
 	var clip_spec: Dictionary = clips.get(clip_name, {}) as Dictionary
 	var frames: int = maxi(1, int(clip_spec.get("frames", 1)))
 	var hb: Array = clip_spec.get("hitbox_frames", []) as Array
-	var first_hb: int = int(hb[0]) if not hb.is_empty() else 1
-	var last_hb: int = int(hb[hb.size() - 1]) if not hb.is_empty() else first_hb
+	var first_hb: int = 1
+	var last_hb: int = 1
+	if not hb.is_empty():
+		first_hb = int(hb[0])
+		last_hb = int(hb[hb.size() - 1])
+	elif clip_spec.has("fire_frame"):
+		first_hb = int(clip_spec.get("fire_frame", 1))
+		last_hb = first_hb
 	var active_frames: int = maxi(1, (last_hb - first_hb) + 1)
 	var recov_frames: int = maxi(1, frames - (last_hb + 1))
 	return {

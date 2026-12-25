@@ -1,33 +1,55 @@
-[gd_resource type="Resource" script_class="EnemyArchetypeResource" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyArchetypeResource" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/enemy_archetype_resource.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://scripts/data/attack_data.gd" id="2_atk"]
 
-[sub_resource type="Resource" id="atk_smash"]
+[sub_resource type="Resource" id="atk_club_slam"]
 script = ExtResource("2_atk")
-attack_id = "troll_smash"
-damage = 24
+attack_id = "attack_club_slam"
+damage = 26
 knockback = Vector2(360, 0)
 launch_z_velocity = 320.0
 hitstun_sec = 0.38
 hitstop_sec = 0.085
 lane_tolerance = 44.0
 z_min = 0.0
-z_max = 130.0
-hitbox_size = Vector2(185, 84)
-hitbox_offset = Vector2(88, -96)
-windup_sec = 0.52
-active_sec = 0.2
-recovery_sec = 0.55
-lunge_speed = 90.0
+z_max = 140.0
+hitbox_size = Vector2(210, 88)
+hitbox_offset = Vector2(106, -96)
+windup_sec = 0.333
+active_sec = 0.167
+recovery_sec = 0.25
+lunge_speed = 60.0
 causes_knockdown = true
 is_special = false
 meter_gain = 0.0
 meter_cost = 0.0
 
-[sub_resource type="Resource" id="atk_charge"]
+[sub_resource type="Resource" id="atk_club_sweep"]
 script = ExtResource("2_atk")
-attack_id = "troll_charge"
+attack_id = "attack_club_sweep"
+damage = 20
+knockback = Vector2(340, 0)
+launch_z_velocity = 180.0
+hitstun_sec = 0.32
+hitstop_sec = 0.07
+lane_tolerance = 42.0
+z_min = 0.0
+z_max = 145.0
+hitbox_size = Vector2(230, 84)
+hitbox_offset = Vector2(110, -110)
+windup_sec = 0.25
+active_sec = 0.167
+recovery_sec = 0.167
+lunge_speed = 90.0
+causes_knockdown = false
+is_special = false
+meter_gain = 0.0
+meter_cost = 0.0
+
+[sub_resource type="Resource" id="atk_bull_charge"]
+script = ExtResource("2_atk")
+attack_id = "attack_bull_charge"
 damage = 28
 knockback = Vector2(440, 0)
 launch_z_velocity = 360.0
@@ -35,13 +57,13 @@ hitstun_sec = 0.42
 hitstop_sec = 0.09
 lane_tolerance = 38.0
 z_min = 0.0
-z_max = 140.0
-hitbox_size = Vector2(150, 76)
-hitbox_offset = Vector2(72, -96)
-windup_sec = 0.45
-active_sec = 0.42
-recovery_sec = 0.62
-lunge_speed = 460.0
+z_max = 150.0
+hitbox_size = Vector2(180, 84)
+hitbox_offset = Vector2(88, -104)
+windup_sec = 0.333
+active_sec = 0.333
+recovery_sec = 0.167
+lunge_speed = 520.0
 causes_knockdown = true
 is_special = false
 meter_gain = 0.0
@@ -62,5 +84,6 @@ flank_distance = 220.0
 attack_cooldown_sec = 1.45
 xp_reward = 75
 score_reward = 1500
-primary_attack = SubResource("atk_smash")
-secondary_attack = SubResource("atk_charge")
+primary_attack = SubResource("atk_club_slam")
+secondary_attack = SubResource("atk_club_sweep")
+tertiary_attack = SubResource("atk_bull_charge")

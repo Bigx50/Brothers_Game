@@ -11,6 +11,7 @@ func run_audit() -> int:
 	GameManager.ensure_translations_loaded()
 
 	await _audit_manifest_and_hitboxes()
+	_audit_attack_timing_sync()
 	await _audit_stage1_hierarchy_and_props()
 	await _audit_boss_choreography_and_scripts()
 
@@ -176,6 +177,15 @@ func _audit_boss_choreography_and_scripts() -> void:
 	host.add_child(boss)
 	await get_tree().physics_frame
 
+	# 0. ForestTrollBoss attacks bind directly to forest_troll.tres (no hardcoded shadow definitions)
+	_assert_true(
+		boss.archetype != null
+		and boss.club_slam_attack == boss.archetype.primary_attack
+		and boss.club_sweep_attack == boss.archetype.secondary_attack
+		and boss.bull_charge_attack == boss.archetype.tertiary_attack,
+		"ForestTrollBoss loads all 3 attacks directly from forest_troll.tres"
+	)
+
 	# 1. intro_drop triggers troll_intro_01 on landing
 	boss.start_boss_intro()
 	for _i: int in range(60):
@@ -210,3 +220,63 @@ func _audit_boss_choreography_and_scripts() -> void:
 	CombatEventBus.callout_requested.disconnect(on_callout)
 	host.queue_free()
 	await get_tree().process_frame
+
+
+func _audit_attack_timing_sync() -> void:
+	print("-> Auditing AttackData windows against 12 FPS animation_manifest.json (<= 1 frame tolerance)...")
+	var manifest: Dictionary = AnimClipSpec.load_manifest()
+	var fps: float = float(manifest.get("fps", 12))
+	var frame_tol: float = (1.0 / maxf(1.0, fps)) + 0.005
+
+	var brothers: Array[String] = ["long", "pachai", "anong", "phouma"]
+	for cid: String in brothers:
+		var stats: CharacterStatsResource = load("res://data/characters/%s.tres" % cid) as CharacterStatsResource
+		_assert_true(stats != null, "Loaded CharacterStatsResource for '%s'" % cid)
+		if stats == null:
+			continue
+		for idx: int in range(stats.combo_attacks.size()):
+			_assert_attack_matches_manifest(cid, "attack_%d" % (idx + 1), stats.combo_attacks[idx], frame_tol)
+		_assert_attack_matches_manifest(cid, "air_attack", stats.air_attack, frame_tol)
+		_assert_attack_matches_manifest(cid, "special_1", stats.special_1, frame_tol)
+		_assert_attack_matches_manifest(cid, "special_2", stats.special_2, frame_tol)
+		_assert_attack_matches_manifest(cid, "grab_throw", stats.grab_throw_attack, frame_tol)
+
+	var enemies: Array[String] = ["bamboo_stalker", "boar_bruiser", "sling_imp", "forest_troll"]
+	for eid: String in enemies:
+		var arch: EnemyArchetypeResource = load("res://data/enemies/%s.tres" % eid) as EnemyArchetypeResource
+		_assert_true(arch != null, "Loaded EnemyArchetypeResource for '%s'" % eid)
+		if arch == null:
+			continue
+		var attacks: Array[AttackData] = []
+		if arch.primary_attack != null:
+			attacks.append(arch.primary_attack)
+		if arch.secondary_attack != null:
+			attacks.append(arch.secondary_attack)
+		if arch.tertiary_attack != null:
+			attacks.append(arch.tertiary_attack)
+		_assert_true(not attacks.is_empty(), "%s archetype defines at least one AttackData" % eid)
+		var actor_spec: Dictionary = AnimClipSpec.get_actor_spec(eid)
+		var clips: Dictionary = actor_spec.get("clips", {}) as Dictionary
+		for atk: AttackData in attacks:
+			_assert_true(clips.has(atk.attack_id), "%s attack_id '%s' exists in animation_manifest.json" % [eid, atk.attack_id])
+			if clips.has(atk.attack_id):
+				_assert_attack_matches_manifest(eid, atk.attack_id, atk, frame_tol)
+
+
+func _assert_attack_matches_manifest(actor_id: String, clip_name: String, atk: AttackData, frame_tol: float) -> void:
+	_assert_true(atk != null, "%s '%s' AttackData is non-null" % [actor_id, clip_name])
+	if atk == null:
+		return
+	var expected: Dictionary = AnimClipSpec.get_clip_timing(actor_id, clip_name)
+	var exp_w: float = float(expected.get("windup_sec", 0.0))
+	var exp_a: float = float(expected.get("active_sec", 0.0))
+	var exp_r: float = float(expected.get("recovery_sec", 0.0))
+	var dw: float = absf(atk.windup_sec - exp_w)
+	var da: float = absf(atk.active_sec - exp_a)
+	var dr: float = absf(atk.recovery_sec - exp_r)
+	_assert_true(
+		dw <= frame_tol and da <= frame_tol and dr <= frame_tol,
+		"%s '%s' timing (%.3f/%.3f/%.3f) matches manifest (%.3f/%.3f/%.3f) within 1 frame" % [
+			actor_id, clip_name, atk.windup_sec, atk.active_sec, atk.recovery_sec, exp_w, exp_a, exp_r
+		]
+	)
