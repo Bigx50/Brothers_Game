@@ -484,19 +484,50 @@ func _test_castle_crashers_rpg_and_shop() -> void:
 	await get_tree().physics_frame
 	_assert_true(not player.hitbox.active and hb_shape.disabled and not player.hitbox.monitoring, "P0 Regression: Hitbox.deactivate() disables shape and monitoring cleanly")
 
-	# 9. P0 Regression: PlayerGrabState plays grab_throw release animation before returning to idle
+	# 9. P0 Regression: PlayerGrabState locks victim in hurt while held, plays grab_throw release, and clears lock on throw or interruption
 	var grab_enemy: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
 	grab_enemy.global_position = player.global_position + Vector2(52.0, 0.0)
 	host.add_child(grab_enemy)
 	await get_tree().physics_frame
 	_assert_true(player.try_start_grab(), "Player enters grab state on adjacent enemy")
+	_assert_true(grab_enemy.grabbed_by == player and grab_enemy.is_grabbed(), "P0 Regression: Grab sets victim.grabbed_by to grabbing player")
+	# Force hitstun to 0 while still held: victim MUST stay locked in hurt and never exit to idle
+	grab_enemy.hitstun_timer = 0.0
+	for _i: int in range(5):
+		grab_enemy.state_machine.step(0.016)
+	_assert_true(grab_enemy.state_machine.current_state_name == "hurt", "P0 Regression: Grabbed enemy stays locked in hurt even after hitstun expires")
+	# Even if forced into idle while still grabbed, EnemyIdleState routes back to hurt
+	grab_enemy.state_machine.transition_to("idle")
+	grab_enemy.state_machine.step(0.016)
+	_assert_true(grab_enemy.state_machine.current_state_name == "hurt", "P0 Regression: Grabbed enemy cannot act from idle while held")
 	var grab_state: PlayerGrabState = player.state_machine.get_node("Grab") as PlayerGrabState
 	grab_state._hold_timer = PlayerGrabState.MAX_HOLD_SEC + 0.05
 	player.state_machine.step(0.016)
+	_assert_true(grab_enemy.grabbed_by == null and not grab_enemy.is_grabbed(), "P0 Regression: Executing throw clears victim.grabbed_by")
 	_assert_true(player.state_machine.current_state_name == "grab" and player.cutout_rig._active_clip == "grab_throw", "P0 Regression: grab_throw plays release clip before returning to idle")
 	for _i: int in range(22):
 		player.state_machine.step(0.016)
 	_assert_true(player.state_machine.current_state_name == "idle", "PlayerGrabState returns cleanly to idle after grab_throw finishes")
+
+	# Interrupting the grabbing player with an incoming hit must release the victim without soft-locking it
+	var interrupt_victim: EnemyFighter = stalker_scene.instantiate() as EnemyFighter
+	interrupt_victim.global_position = player.global_position + Vector2(50.0, 0.0)
+	host.add_child(interrupt_victim)
+	await get_tree().physics_frame
+	_assert_true(player.try_start_grab(), "Player grabs second enemy for interrupt release test")
+	_assert_true(interrupt_victim.grabbed_by == player, "Second victim is locked by grabber")
+	player.invuln_timer = 0.0
+	var interrupt_hit: AttackData = AttackData.new()
+	interrupt_hit.damage = 5
+	interrupt_hit.hitstun_sec = 0.15
+	player.receive_hit(interrupt_victim, interrupt_hit)
+	_assert_true(interrupt_victim.grabbed_by == null and not interrupt_victim.is_grabbed(), "P0 Regression: Interrupting grabber clears victim.grabbed_by")
+	interrupt_victim.hitstun_timer = 0.0
+	interrupt_victim.state_machine.step(0.016)
+	_assert_true(interrupt_victim.state_machine.current_state_name == "idle", "P0 Regression: Released victim recovers cleanly to idle (no soft-lock)")
+	player.state_machine.transition_to("idle")
+	interrupt_victim.queue_free()
+	grab_enemy.queue_free()
 
 	# 10. P0 Regression: Stage summary reports mid-stage level ups even when clear bonus itself does not level up
 	ProgressionManager.reset_progress(true)

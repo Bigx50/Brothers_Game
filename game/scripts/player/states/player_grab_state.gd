@@ -22,6 +22,7 @@ func enter(payload: Dictionary = {}) -> void:
 	fighter.current_pose = "attack"
 	fighter.facing = 1 if _target.global_position.x >= fighter.global_position.x else -1
 	fighter.play_anim("grab_hold", true)
+	_target.grabbed_by = fighter
 	_target.hitstun_timer = MAX_HOLD_SEC
 	if _target.state_machine != null:
 		_target.state_machine.transition_to("hurt")
@@ -29,6 +30,10 @@ func enter(payload: Dictionary = {}) -> void:
 
 func exit() -> void:
 	var player: PlayerFighter = fighter as PlayerFighter
+	if _target != null and is_instance_valid(_target) and _target.grabbed_by == fighter:
+		_target.release_grab()
+	if player.grabbed_target != null and is_instance_valid(player.grabbed_target) and player.grabbed_target.grabbed_by == fighter:
+		player.grabbed_target.release_grab()
 	player.grabbed_target = null
 	_target = null
 	_throwing = false
@@ -81,6 +86,8 @@ func _execute_throw(player: PlayerFighter) -> void:
 		return
 	var scaled_throw: AttackData = base_throw.duplicate() as AttackData
 	scaled_throw.damage = int(round(float(base_throw.damage) * player.stats_resource.grab_damage_bonus))
+	_target.release_grab()
+	player.grabbed_target = null
 	_target.global_position.x = player.global_position.x + 40.0 * float(player.facing)
 	var hp_before: int = _target.current_hp
 	_target.receive_hit(player, scaled_throw)

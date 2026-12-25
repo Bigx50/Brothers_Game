@@ -13,6 +13,9 @@ func enter(_payload: Dictionary = {}) -> void:
 
 
 func physics_update(delta: float) -> void:
+	if fighter.is_grabbed():
+		state_machine.transition_to("hurt")
+		return
 	var enemy: EnemyFighter = fighter as EnemyFighter
 	if enemy.target_player == null or enemy.target_player.is_dead:
 		return

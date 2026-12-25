@@ -42,6 +42,7 @@ var special_meter: float = 0.0
 var max_special_meter: float = 100.0
 var pipe_uses: int = 0
 var current_pose: String = "idle"
+var grabbed_by: FighterBase = null
 
 var _flash_timer: float = 0.0
 var _telegraph_amount: float = 0.0
@@ -273,6 +274,19 @@ func is_grounded() -> bool:
 
 func is_invulnerable() -> bool:
 	return invuln_timer > 0.0
+
+
+func is_grabbed() -> bool:
+	if grabbed_by == null:
+		return false
+	if not is_instance_valid(grabbed_by) or grabbed_by.is_dead:
+		grabbed_by = null
+		return false
+	return true
+
+
+func release_grab() -> void:
+	grabbed_by = null
 
 
 func start_jump(custom_velocity: float = -1.0, play_sfx: bool = true) -> void:
