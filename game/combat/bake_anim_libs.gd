@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless baker that saves native Godot .tres AnimationLibrary resources from animation_manifest.json.
-## Run: godot --headless --path game --script res://../tools/bake_anim_libs.gd
+## Run: godot --headless --path game --script res://combat/bake_anim_libs.gd
 
 
 const Spec: GDScript = preload("res://combat/anim_clip_spec.gd")

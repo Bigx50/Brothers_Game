@@ -13,21 +13,11 @@ var _hit_instance_ids: Dictionary = {}
 
 
 func _ready() -> void:
-	process_priority = 10
 	monitoring = false
 	monitorable = false
+	if _shape_node != null:
+		_shape_node.disabled = true
 	area_entered.connect(_on_area_entered)
-
-
-func _physics_process(_delta: float) -> void:
-	if active and _shape_node != null and _shape_node.disabled:
-		_shape_node.disabled = false
-		_check_current_overlaps()
-
-
-func _process(_delta: float) -> void:
-	if active and _shape_node != null and _shape_node.disabled:
-		_shape_node.disabled = false
 
 
 func activate(attack: AttackData, _facing: int, reach_mult: float = 1.0) -> void:
@@ -51,9 +41,15 @@ func deactivate() -> void:
 	active = false
 	current_attack = null
 	_hit_instance_ids.clear()
-	set_deferred(&"monitoring", false)
+	call_deferred(&"_apply_deferred_deactivate")
+
+
+func _apply_deferred_deactivate() -> void:
+	if active:
+		return
+	monitoring = false
 	if _shape_node != null:
-		_shape_node.set_deferred(&"disabled", true)
+		_shape_node.disabled = true
 
 
 func can_hit_hurtbox(target_hurtbox: Hurtbox) -> bool:

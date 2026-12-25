@@ -14,7 +14,7 @@
 4. **Data-Driven Progression:** Base stats, Lv 1–20 XP curve, STR/DEF/SPI/AGI stat points, and Lv 5 second special unlocks live in `.tres` `Resource` files under `game/data/` and persist via `ProgressionManager`.
 5. **Single Source of Truth for Text:** Never hardcode player-facing dialogue or UI strings in GDScript. Use `tr("line_id")` referencing `game/text/lines.csv`, generated from `docs/script.md` via `python3 tools/generate_lines_csv.py`.
 6. **Tone & Cultural Respect:** Keep brother banter Saturday-morning cartoon, warm, funny, and proud. Play Hmong highland heritage (*paj ntaub*, *kawm* baskets, timber homes) and folklore (*Poj Ntxoog*, *dab tuag*, spirit bridge) straight and respectfully—never mocking. **Do NOT add `dab tsog` anywhere unless explicitly approved by the user.**
-7. **Animation Manifest Contract:** All Level 1 actors (`long`, `pachai`, `anong`, `phouma`, `bamboo_stalker`, `boar_bruiser`, `sling_imp`, `forest_troll`) follow `game/art/animation_manifest.json` (12 FPS stepped discrete tracks) and baked `.tres` `AnimationLibrary` resources. Attack clips MUST disable hitboxes on their final frame.
+7. **Animation Manifest Contract:** All Level 1 actors (`long`, `pachai`, `anong`, `phouma`, `bamboo_stalker`, `boar_bruiser`, `sling_imp`, `forest_troll`) follow `game/art/animation_manifest.json` (12 FPS stepped discrete tracks) and baked `.tres` `AnimationLibrary` resources. Combat states are the sole owner of `Hitbox.activate()`/`deactivate()` (disabling hitboxes on recovery/exit); baked clips MUST NOT key `Hitbox/CollisionShape2D:disabled`.
 
 ## Standard Verification Commands
 ```bash
